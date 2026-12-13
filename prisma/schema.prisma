@@ -1,0 +1,351 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum BudgetTier {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum TripStatus {
+  DRAFT
+  GENERATING
+  READY
+  FAILED
+  ARCHIVED
+}
+
+enum ActivityCategory {
+  ATTRACTION
+  RESTAURANT
+  HOTEL
+  TRANSIT
+  MARKET
+  ACTIVITY
+}
+
+enum ActivitySourceStatus {
+  VERIFIED_PLACE
+  UNVERIFIED_ESTIMATE
+  USER_ADDED
+}
+
+enum AccommodationCategory {
+  BUDGET
+  MID_RANGE
+  PREMIUM
+}
+
+enum ExpenseCategory {
+  FLIGHTS
+  TRAIN
+  BUS
+  ROAD_TRIP
+  ACCOMMODATION
+  TRANSPORTATION
+  FOOD
+  ACTIVITIES
+  SHOPPING
+  MISCELLANEOUS
+}
+
+enum ChatRole {
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
+enum SharePermission {
+  VIEW
+  EDIT
+}
+
+model User {
+  id                 String    @id @default(cuid())
+  name               String?
+  email              String    @unique
+  emailVerified      DateTime?
+  passwordHash       String?
+  image              String?
+  preferredCurrency  String    @default("INR")
+  preferredLanguage  String    @default("en")
+  defaultPreferences Json?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  accounts            Account[]
+  sessions            Session[]
+  passwordResetTokens PasswordResetToken[]
+  trips               Trip[]
+
+  @@index([email])
+}
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([token])
+}
+
+model Trip {
+  id                 String     @id @default(cuid())
+  userId             String
+  title              String
+  destination        String
+  destinations       Json?
+  country            String?
+  latitude           Float?
+  longitude          Float?
+  coverImage         String?
+  startDate          DateTime
+  endDate            DateTime
+  totalDays          Int
+  adults             Int        @default(2)
+  children           Int        @default(0)
+  infants            Int        @default(0)
+  travelers          Int        @default(2)
+  tripType           String     @default("couple")
+  selectedBudgetTier BudgetTier @default(MEDIUM)
+  customBudget       Float?
+  currency           String     @default("INR")
+  preferences        Json
+  weatherSummary     Json?
+  travelInfo         Json?
+  documentChecklist  Json?
+  participants       Json?
+  status             TripStatus @default(DRAFT)
+  isPublic           Boolean    @default(false)
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  budgets        TripBudget[]
+  days           ItineraryDay[]
+  accommodations Accommodation[]
+  expenses       Expense[]
+  packingItems   PackingItem[]
+  chats          TripChat[]
+  shares         TripShare[]
+
+  @@index([userId, updatedAt(sort: Desc)])
+  @@index([destination])
+}
+
+model TripBudget {
+  id                 String     @id @default(cuid())
+  tripId             String
+  budgetType         BudgetTier
+  totalEstimatedCost Float
+  currency           String     @default("INR")
+  breakdown          Json
+  overview           Json?
+  isSelected         Boolean    @default(false)
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@unique([tripId, budgetType])
+  @@index([tripId])
+}
+
+model ItineraryDay {
+  id                 String     @id @default(cuid())
+  tripId             String
+  budgetType         BudgetTier @default(MEDIUM)
+  dayNumber          Int
+  date               DateTime
+  title              String
+  description        String?
+  weatherNote        String?
+  totalDistanceKm    Float      @default(0)
+  totalTravelMinutes Int        @default(0)
+  estimatedDayCost   Float      @default(0)
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  trip       Trip                @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  activities ItineraryActivity[]
+
+  @@unique([tripId, budgetType, dayNumber])
+  @@index([tripId, budgetType])
+}
+
+model ItineraryActivity {
+  id                   String               @id @default(cuid())
+  itineraryDayId       String
+  placeName            String
+  category             ActivityCategory     @default(ATTRACTION)
+  address              String?
+  latitude             Float?
+  longitude            Float?
+  placeId              String?
+  photoUrl             String?
+  startTime            String
+  endTime              String
+  duration             Int
+  distanceFromPrevKm   Float                @default(0)
+  transportMode        String               @default("Walk")
+  travelDuration       Int                  @default(0)
+  estimatedCost        Float                @default(0)
+  priceLevel           String?
+  openingHours         String?
+  hoursVerified        Boolean              @default(false)
+  sourceStatus         ActivitySourceStatus @default(UNVERIFIED_ESTIMATE)
+  googleMapsUrl        String?
+  description          String
+  recommendationReason String?
+  notes                String?
+  isCompleted          Boolean              @default(false)
+  sequence             Int
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+
+  itineraryDay ItineraryDay @relation(fields: [itineraryDayId], references: [id], onDelete: Cascade)
+
+  @@index([itineraryDayId, sequence])
+}
+
+model Accommodation {
+  id                 String                @id @default(cuid())
+  tripId             String
+  budgetType         BudgetTier            @default(MEDIUM)
+  name               String
+  address            String
+  latitude           Float?
+  longitude          Float?
+  placeId            String?
+  priceEstimate      Float
+  totalStayEstimate  Float                 @default(0)
+  category           AccommodationCategory
+  distanceToCenterKm Float?
+  rating             Float?
+  bookingUrl         String?
+  description        String?
+  isEstimatedPrice   Boolean               @default(true)
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tripId, budgetType])
+}
+
+model Expense {
+  id              String          @id @default(cuid())
+  tripId          String
+  category        ExpenseCategory
+  description     String
+  estimatedAmount Float           @default(0)
+  actualAmount    Float?
+  paidBy          String?
+  splitBetween    Json?
+  currency        String          @default("INR")
+  dayNumber       Int?
+  date            DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tripId, category])
+}
+
+model PackingItem {
+  id        String   @id @default(cuid())
+  tripId    String
+  itemName  String
+  category  String   @default("Essentials")
+  quantity  Int      @default(1)
+  reason    String?
+  isPacked  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tripId])
+}
+
+model TripChat {
+  id        String   @id @default(cuid())
+  tripId    String
+  role      ChatRole
+  message   String
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tripId, createdAt])
+}
+
+model TripShare {
+  id         String          @id @default(cuid())
+  tripId     String
+  shareToken String          @unique
+  permission SharePermission @default(VIEW)
+  isActive   Boolean         @default(true)
+  expiresAt  DateTime?
+  createdAt  DateTime        @default(now())
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tripId])
+  @@index([shareToken])
+}
