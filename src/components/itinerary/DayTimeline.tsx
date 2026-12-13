@@ -5,6 +5,8 @@ import {
   ArrowDown,
   ArrowUp,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Circle,
   Clock,
   CloudRain,
@@ -73,6 +75,7 @@ export function DayTimeline({
   const [extractorOpen, setExtractorOpen] = useState(false);
   const [voterName, setVoterName] = useState(defaultVoterName);
   const [votingActivityId, setVotingActivityId] = useState<string | null>(null);
+  const [expandedDetails, setExpandedDetails] = useState<Record<string, boolean>>({});
 
   // Add Activity Dialog
   const [addOpen, setAddOpen] = useState(false);
@@ -517,22 +520,52 @@ export function DayTimeline({
                         </p>
                       )}
 
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--m3-on-surface-variant)] pt-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-[var(--m3-surface-container)]">
+                          Est.{" "}
+                          <strong className="text-[var(--m3-primary)]">
+                            {act.estimatedCost > 0
+                              ? formatCurrency(act.estimatedCost, currency)
+                              : "Free"}
+                          </strong>
+                        </span>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedDetails((prev) => ({
+                              ...prev,
+                              [act.id]: !prev[act.id],
+                            }))
+                          }
+                          className="sm:hidden inline-flex items-center gap-1 text-xs font-semibold text-[var(--m3-primary)] cursor-pointer"
+                        >
+                          {expandedDetails[act.id] ? "Hide Details" : "Address & Hours"}
+                          {expandedDetails[act.id] ? (
+                            <ChevronUp className="w-3.5 h-3.5" />
+                          ) : (
+                            <ChevronDown className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                      </div>
+
+                      <div
+                        className={`${
+                          expandedDetails[act.id] ? "flex" : "hidden sm:flex"
+                        } flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--m3-on-surface-variant)] pt-1`}
+                      >
                         {act.address && (
                           <span className="inline-flex items-center gap-1">
-                            <MapPin className="w-3.5 h-3.5" /> {act.address}
+                            <MapPin className="w-3.5 h-3.5 shrink-0 text-[var(--m3-primary)]" />{" "}
+                            {act.address}
                           </span>
                         )}
                         {idx > 0 && (
                           <span className="inline-flex items-center gap-1">
-                            <Navigation className="w-3.5 h-3.5" /> {act.transportMode} ·{" "}
+                            <Navigation className="w-3.5 h-3.5 shrink-0" /> {act.transportMode} ·{" "}
                             {act.distanceFromPrevKm} km ({act.travelDuration} min)
                           </span>
                         )}
-                        <span>
-                          Est. Cost:{" "}
-                          <strong>{formatCurrency(act.estimatedCost, currency)}</strong>
-                        </span>
                         <span>
                           Hours: {act.hoursVerified ? act.openingHours : "Unverified"}
                         </span>

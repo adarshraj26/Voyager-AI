@@ -2,10 +2,12 @@
 
 import React, { useMemo, useState } from "react";
 import {
+  ArrowRight,
   BedDouble,
   Bot,
   Calendar,
   CalendarPlus,
+  ChevronDown,
   Compass,
   Copy,
   Download,
@@ -14,6 +16,7 @@ import {
   Map as MapIcon,
   MapPin,
   MessageCircle,
+  Navigation,
   Play,
   Printer,
   Route,
@@ -24,6 +27,7 @@ import {
   Utensils,
   Wallet,
   WifiOff,
+  X,
 } from "lucide-react";
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
@@ -35,8 +39,7 @@ import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import Drawer from "@mui/material/Drawer";
-import Tab from "@mui/material/Tab";
-import Tabs from "@mui/material/Tabs";
+import IconButton from "@mui/material/IconButton";
 import TextField from "@mui/material/TextField";
 import { useNotification } from "@/components/ui/NotificationProvider";
 import { DayTimeline } from "@/components/itinerary/DayTimeline";
@@ -82,6 +85,7 @@ export function TripDashboardClient({
   const [pocketOpen, setPocketOpen] = useState(false);
   const [flyoverOpen, setFlyoverOpen] = useState(false);
   const [wrappedOpen, setWrappedOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
 
   // Share modal
   const [shareOpen, setShareOpen] = useState(false);
@@ -284,55 +288,15 @@ export function TripDashboardClient({
 
             <div className="no-print flex flex-wrap items-center gap-2">
               {!readOnly && (
-                <>
-                  <Button
-                    variant="contained"
-                    size="small"
-                    startIcon={<Bot className="w-4 h-4" />}
-                    onClick={() => setAssistantOpen(true)}
-                  >
-                    AI Assistant
-                  </Button>
-                  <Button
-                    variant="outlined"
-                    size="small"
-                    sx={{ color: "#fff", borderColor: "rgba(255,255,255,0.5)" }}
-                    startIcon={<Edit3 className="w-4 h-4" />}
-                    onClick={() => {
-                      setEditTitle(trip.title);
-                      setEditOpen(true);
-                    }}
-                  >
-                    Edit
-                  </Button>
-                  <Button
-                    variant="outlined"
-                    size="small"
-                    sx={{ color: "#fff", borderColor: "rgba(255,255,255,0.5)" }}
-                    startIcon={<Share2 className="w-4 h-4" />}
-                    onClick={() => setShareOpen(true)}
-                  >
-                    Share
-                  </Button>
-                </>
+                <Button
+                  variant="contained"
+                  size="small"
+                  startIcon={<Bot className="w-4 h-4" />}
+                  onClick={() => setAssistantOpen(true)}
+                >
+                  AI Assistant
+                </Button>
               )}
-              <Button
-                variant="outlined"
-                size="small"
-                sx={{ color: "#fff", borderColor: "rgba(255,255,255,0.5)" }}
-                startIcon={<MessageCircle className="w-4 h-4" />}
-                onClick={handleCopyWhatsApp}
-              >
-                Copy WhatsApp
-              </Button>
-              <Button
-                variant="outlined"
-                size="small"
-                sx={{ color: "#fff", borderColor: "rgba(255,255,255,0.5)" }}
-                onClick={handleOpenWhatsApp}
-              >
-                WhatsApp
-              </Button>
               <Button
                 variant="contained"
                 size="small"
@@ -342,65 +306,245 @@ export function TripDashboardClient({
               >
                 Trip Flyover
               </Button>
+              {!readOnly && (
+                <Button
+                  variant="outlined"
+                  size="small"
+                  sx={{ color: "#fff", borderColor: "rgba(255,255,255,0.5)" }}
+                  startIcon={<Share2 className="w-4 h-4" />}
+                  onClick={() => setShareOpen(true)}
+                >
+                  Share
+                </Button>
+              )}
               <Button
                 variant="outlined"
                 size="small"
-                sx={{ color: "#fff", borderColor: "rgba(255,255,255,0.5)" }}
-                startIcon={<Trophy className="w-4 h-4" />}
-                onClick={() => setWrappedOpen(true)}
+                sx={{
+                  color: "#fff",
+                  borderColor: "rgba(255,255,255,0.5)",
+                  backgroundColor: "rgba(0,0,0,0.28)",
+                  backdropFilter: "blur(8px)",
+                }}
+                endIcon={<ChevronDown className="w-4 h-4" />}
+                onClick={() => setToolsOpen(true)}
               >
-                Wrapped
+                Tools & Export
               </Button>
-              <Button
-                variant="outlined"
-                size="small"
-                sx={{ color: "#fff", borderColor: "rgba(255,255,255,0.5)" }}
-                startIcon={<CalendarPlus className="w-4 h-4" />}
-                onClick={() => {
-                  downloadTripIcs(trip);
-                  notify("Calendar (.ics) file downloaded!", "success");
+
+              {/* Expressive Bento Trip Studio & Exports Sheet */}
+              <Dialog
+                open={toolsOpen}
+                onClose={() => setToolsOpen(false)}
+                fullWidth
+                maxWidth="xs"
+                slotProps={{
+                  paper: {
+                    sx: {
+                      borderRadius: "28px",
+                      backgroundColor: "var(--m3-surface-low)",
+                      border: "1px solid var(--m3-outline-variant)",
+                      backgroundImage: "none",
+                      overflow: "hidden",
+                    },
+                  },
                 }}
               >
-                Calendar (.ics)
-              </Button>
-              <Button
-                variant="outlined"
-                size="small"
-                sx={{ color: "#fff", borderColor: "rgba(255,255,255,0.5)" }}
-                startIcon={<WifiOff className="w-4 h-4" />}
-                onClick={() => setPocketOpen(true)}
-              >
-                Offline Pocket
-              </Button>
-              <Button
-                variant="outlined"
-                size="small"
-                sx={{ color: "#fff", borderColor: "rgba(255,255,255,0.5)" }}
-                startIcon={<Download className="w-4 h-4" />}
-                onClick={() => exportTripToPdf(trip)}
-              >
-                PDF
-              </Button>
-              <Button
-                variant="outlined"
-                size="small"
-                sx={{ color: "#fff", borderColor: "rgba(255,255,255,0.5)" }}
-                startIcon={<Printer className="w-4 h-4" />}
-                onClick={() => window.print()}
-              >
-                Print
-              </Button>
+                <div className="p-5 space-y-5">
+                  {/* Sheet Header */}
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[var(--m3-primary)] to-[var(--m3-secondary)] text-[var(--m3-on-primary)] flex items-center justify-center shadow-sm">
+                        <Sparkles className="w-5 h-5" />
+                      </span>
+                      <div>
+                        <h3 className="font-bold text-base leading-tight text-[var(--m3-on-surface)]">
+                          Trip Studio & Exports
+                        </h3>
+                        <p className="text-xs text-[var(--m3-on-surface-variant)]">
+                          Offline access, calendar sync & sharing
+                        </p>
+                      </div>
+                    </div>
+                    <IconButton
+                      size="small"
+                      onClick={() => setToolsOpen(false)}
+                      aria-label="Close tools menu"
+                      sx={{
+                        backgroundColor: "var(--m3-surface-container)",
+                        border: "1px solid var(--m3-outline-variant)",
+                      }}
+                    >
+                      <X className="w-4 h-4" />
+                    </IconButton>
+                  </div>
+
+                  {/* Smart Experiences Stack */}
+                  <div className="space-y-2">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--m3-primary)] px-1">
+                      Smart Travel Tools
+                    </p>
+                    {[
+                      {
+                        title: "Voyager Wrapped",
+                        subtitle: "9:16 Story poster & MVP awards",
+                        badge: "PNG",
+                        icon: Trophy,
+                        bgTint: "var(--m3-primary-container)",
+                        iconColor: "var(--m3-on-primary-container)",
+                        action: () => setWrappedOpen(true),
+                      },
+                      {
+                        title: "Offline Pocket Pack",
+                        subtitle: "Schedule, hotel pin & SOS offline",
+                        badge: "Cached",
+                        icon: WifiOff,
+                        bgTint: "var(--m3-secondary-container)",
+                        iconColor: "var(--m3-secondary)",
+                        action: () => setPocketOpen(true),
+                      },
+                      {
+                        title: "Calendar Sync",
+                        subtitle: "Export stops & map links to calendar",
+                        badge: ".ics",
+                        icon: CalendarPlus,
+                        bgTint: "var(--m3-tertiary-container)",
+                        iconColor: "var(--m3-tertiary)",
+                        action: () => {
+                          downloadTripIcs(trip);
+                          notify("Calendar (.ics) file downloaded!", "success");
+                        },
+                      },
+                    ].map((tool) => {
+                      const ToolIcon = tool.icon;
+                      return (
+                        <button
+                          key={tool.title}
+                          type="button"
+                          onClick={() => {
+                            setToolsOpen(false);
+                            tool.action();
+                          }}
+                          className="w-full p-3 rounded-2xl bg-[var(--m3-surface-container)] hover:bg-[var(--m3-surface-high)] border border-[var(--m3-outline-variant)] hover:border-[var(--m3-primary)] flex items-center justify-between gap-3 text-left transition-all cursor-pointer group"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span
+                              className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                              style={{
+                                backgroundColor: tool.bgTint,
+                                color: tool.iconColor,
+                              }}
+                            >
+                              <ToolIcon className="w-4.5 h-4.5" />
+                            </span>
+                            <div className="min-w-0">
+                              <p className="text-sm font-bold text-[var(--m3-on-surface)] truncate">
+                                {tool.title}
+                              </p>
+                              <p className="text-xs text-[var(--m3-on-surface-variant)] truncate">
+                                {tool.subtitle}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--m3-surface-lowest)] border border-[var(--m3-outline-variant)] text-[var(--m3-on-surface-variant)]">
+                              {tool.badge}
+                            </span>
+                            <ArrowRight className="w-3.5 h-3.5 text-[var(--m3-on-surface-variant)] group-hover:translate-x-0.5 transition-transform" />
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Quick Share & Document Grid */}
+                  <div className="space-y-2">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--m3-secondary)] px-1">
+                      Share & Documents
+                    </p>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {[
+                        {
+                          label: "Copy WhatsApp",
+                          sub: "Formatted text",
+                          icon: MessageCircle,
+                          action: handleCopyWhatsApp,
+                        },
+                        {
+                          label: "Send WhatsApp",
+                          sub: "Open in chat",
+                          icon: Share2,
+                          action: handleOpenWhatsApp,
+                        },
+                        {
+                          label: "Download PDF",
+                          sub: "Full itinerary",
+                          icon: Download,
+                          action: () => exportTripToPdf(trip),
+                        },
+                        {
+                          label: "Print View",
+                          sub: "Clean layout",
+                          icon: Printer,
+                          action: () => window.print(),
+                        },
+                      ].map((item) => {
+                        const ItemIcon = item.icon;
+                        return (
+                          <button
+                            key={item.label}
+                            type="button"
+                            onClick={() => {
+                              setToolsOpen(false);
+                              item.action();
+                            }}
+                            className="p-3 rounded-2xl bg-[var(--m3-surface-container)] hover:bg-[var(--m3-surface-high)] border border-[var(--m3-outline-variant)] hover:border-[var(--m3-primary)] flex flex-col items-start gap-2 text-left transition-all cursor-pointer"
+                          >
+                            <span className="w-8 h-8 rounded-xl bg-[var(--m3-surface-lowest)] border border-[var(--m3-outline-variant)] flex items-center justify-center text-[var(--m3-primary)]">
+                              <ItemIcon className="w-4 h-4" />
+                            </span>
+                            <div>
+                              <p className="text-xs font-bold text-[var(--m3-on-surface)]">
+                                {item.label}
+                              </p>
+                              <p className="text-[11px] text-[var(--m3-on-surface-variant)]">
+                                {item.sub}
+                              </p>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {!readOnly && (
+                    <Button
+                      fullWidth
+                      variant="outlined"
+                      startIcon={<Edit3 className="w-4 h-4" />}
+                      onClick={() => {
+                        setToolsOpen(false);
+                        setEditTitle(trip.title);
+                        setEditOpen(true);
+                      }}
+                      sx={{ borderRadius: 9999 }}
+                    >
+                      Edit Trip Title
+                    </Button>
+                  )}
+                </div>
+              </Dialog>
             </div>
           </div>
         </div>
 
         {/* Tier switcher bar */}
         {!readOnly && (
-          <div className="no-print px-5 py-3 bg-[var(--m3-surface-low)] border-t border-[var(--m3-outline-variant)] flex flex-wrap items-center justify-between gap-3">
+          <div className="no-print px-4 sm:px-5 py-3 bg-[var(--m3-surface-low)] border-t border-[var(--m3-outline-variant)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <span className="text-xs font-semibold text-[var(--m3-on-surface-variant)]">
               Switch Budget Itinerary Plan:
             </span>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-3 gap-1.5 w-full sm:w-auto sm:flex sm:flex-wrap sm:gap-2">
               {(["LOW", "MEDIUM", "HIGH"] as BudgetTierType[]).map((tier) => {
                 const b = trip.budgets.find((item) => item.budgetType === tier);
                 const active = trip.selectedBudgetTier === tier;
@@ -410,8 +554,16 @@ export function TripDashboardClient({
                     size="small"
                     variant={active ? "contained" : "outlined"}
                     onClick={() => switchBudgetTier(tier)}
+                    sx={{
+                      px: { xs: 1, sm: 2 },
+                      py: { xs: 0.6, sm: 0.7 },
+                      fontSize: { xs: "0.7rem", sm: "0.8rem" },
+                      minWidth: 0,
+                    }}
                   >
-                    {tier} · {b ? formatCurrency(b.totalEstimatedCost, trip.currency) : ""}
+                    <span className="truncate">
+                      {tier} · {b ? formatCurrency(b.totalEstimatedCost, trip.currency) : ""}
+                    </span>
                   </Button>
                 );
               })}
@@ -427,74 +579,120 @@ export function TripDashboardClient({
         accommodations={activeAccommodations}
       />
 
-      {/* 6 DASHBOARD OVERVIEW CARDS */}
+      {/* 6 DASHBOARD OVERVIEW BENTO CARDS */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {[
-          { label: "Total Travel Days", value: `${trip.totalDays} Days` },
           {
-            label: "Total Est. Budget",
+            label: "Total Days",
+            value: `${trip.totalDays} Days`,
+            icon: Calendar,
+            tint: "var(--m3-primary-container)",
+            iconColor: "var(--m3-on-primary-container)",
+          },
+          {
+            label: "Total Budget",
             value: formatCurrency(activeBudget?.totalEstimatedCost ?? 0, trip.currency),
+            icon: Wallet,
+            tint: "var(--m3-secondary-container)",
+            iconColor: "var(--m3-secondary)",
           },
-          { label: "Attractions & Stops", value: String(totalAttractions) },
-          { label: "Est. Route Distance", value: `${totalDistanceKm} km` },
           {
-            label: "Accommodation Est.",
+            label: "Places & Stops",
+            value: String(totalAttractions),
+            icon: MapPin,
+            tint: "var(--m3-tertiary-container)",
+            iconColor: "var(--m3-tertiary)",
+          },
+          {
+            label: "Route Distance",
+            value: `${totalDistanceKm} km`,
+            icon: Route,
+            tint: "var(--m3-primary-container)",
+            iconColor: "var(--m3-on-primary-container)",
+          },
+          {
+            label: "Stay Est.",
             value: formatCurrency(activeBudget?.breakdown.accommodation ?? 0, trip.currency),
+            icon: BedDouble,
+            tint: "var(--m3-secondary-container)",
+            iconColor: "var(--m3-secondary)",
           },
           {
-            label: "Transport Est.",
+            label: "Transit Est.",
             value: formatCurrency(activeBudget?.breakdown.transportation ?? 0, trip.currency),
+            icon: Navigation,
+            tint: "var(--m3-tertiary-container)",
+            iconColor: "var(--m3-tertiary)",
           },
-        ].map((kpi) => (
-          <Card key={kpi.label}>
-            <CardContent className="p-3.5 space-y-1">
-              <p className="text-[11px] text-[var(--m3-on-surface-variant)]">{kpi.label}</p>
-              <p className="text-base sm:text-lg font-bold text-[var(--m3-primary)]">
-                {kpi.value}
-              </p>
-            </CardContent>
-          </Card>
-        ))}
+        ].map((kpi) => {
+          const KpiIcon = kpi.icon;
+          return (
+            <Card
+              key={kpi.label}
+              className="border border-[var(--m3-outline-variant)] hover:border-[var(--m3-primary)] transition-colors"
+            >
+              <CardContent className="p-3.5 flex items-center gap-3">
+                <span
+                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: kpi.tint, color: kpi.iconColor }}
+                >
+                  <KpiIcon className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[11px] text-[var(--m3-on-surface-variant)] truncate">
+                    {kpi.label}
+                  </p>
+                  <p className="text-sm sm:text-base font-extrabold text-[var(--m3-on-surface)] truncate">
+                    {kpi.value}
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
 
-      {/* MAIN NAVIGATION TABS */}
-      <Card className="no-print">
-        <Tabs
-          value={activeTab}
-          onChange={(_e, val) => setActiveTab(val)}
-          variant="scrollable"
-          scrollButtons="auto"
-          aria-label="Trip dashboard sections"
-        >
-          <Tab icon={<Compass className="w-4 h-4" />} iconPosition="start" label="Overview" />
-          <Tab
-            icon={<Calendar className="w-4 h-4" />}
-            iconPosition="start"
-            label="Day-by-Day Itinerary"
-          />
-          <Tab icon={<MapIcon className="w-4 h-4" />} iconPosition="start" label="Map View" />
-          <Tab
-            icon={<Wallet className="w-4 h-4" />}
-            iconPosition="start"
-            label="Budget Breakdown"
-          />
-          <Tab
-            icon={<BedDouble className="w-4 h-4" />}
-            iconPosition="start"
-            label="Accommodation"
-          />
-          <Tab
-            icon={<Utensils className="w-4 h-4" />}
-            iconPosition="start"
-            label="Food & Restaurants"
-          />
-          <Tab
-            icon={<Info className="w-4 h-4" />}
-            iconPosition="start"
-            label="Travel Information"
-          />
-        </Tabs>
-      </Card>
+      {/* FLOATING GLASS PILL-TAB DOCK */}
+      <div
+        className="no-print p-1.5 rounded-3xl sm:rounded-full border border-[var(--m3-outline-variant)] backdrop-blur-xl overflow-x-auto shadow-xs"
+        style={{
+          backgroundColor: "color-mix(in srgb, var(--m3-surface-low) 84%, transparent)",
+        }}
+        role="tablist"
+        aria-label="Trip dashboard sections"
+      >
+        <div className="flex items-center gap-1 min-w-max">
+          {[
+            { idx: 0, label: "Overview", icon: Compass },
+            { idx: 1, label: "Itinerary", icon: Calendar },
+            { idx: 2, label: "Map View", icon: MapIcon },
+            { idx: 3, label: "Budget & Split", icon: Wallet },
+            { idx: 4, label: "Stays & Nearby", icon: BedDouble },
+            { idx: 5, label: "Food & Cafés", icon: Utensils },
+            { idx: 6, label: "Travel & Docs", icon: Info },
+          ].map((tabItem) => {
+            const TabIcon = tabItem.icon;
+            const active = activeTab === tabItem.idx;
+            return (
+              <button
+                key={tabItem.label}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActiveTab(tabItem.idx)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                  active
+                    ? "bg-[var(--m3-primary)] text-[var(--m3-on-primary)] shadow-sm"
+                    : "text-[var(--m3-on-surface-variant)] hover:text-[var(--m3-on-surface)] hover:bg-[var(--m3-surface-container)]"
+                }`}
+              >
+                <TabIcon className="w-3.5 h-3.5 shrink-0" />
+                <span>{tabItem.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
       {/* TAB CONTENT */}
       {activeTab === 0 && (

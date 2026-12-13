@@ -4,11 +4,9 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
-import { Compass, Lock, Mail, User } from "lucide-react";
+import { ArrowRight, CheckCircle2, Compass, Lock, Mail, MapPin, Sparkles, User } from "lucide-react";
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
-import Card from "@mui/material/Card";
-import CardContent from "@mui/material/CardContent";
 import Divider from "@mui/material/Divider";
 import TextField from "@mui/material/TextField";
 
@@ -55,17 +53,75 @@ export function RegisterClient({ googleEnabled }: { googleEnabled: boolean }) {
   };
 
   return (
-    <Card className="w-full max-w-md mx-auto">
-      <CardContent className="p-7 space-y-5">
-        <div className="text-center space-y-2">
-          <Link href="/" className="inline-flex items-center justify-center">
-            <span className="w-10 h-10 rounded-2xl bg-[var(--m3-primary)] text-[var(--m3-on-primary)] flex items-center justify-center">
-              <Compass className="w-5 h-5" />
+    <div className="w-full max-w-5xl mx-auto rounded-[32px] overflow-hidden border border-[var(--m3-outline-variant)] bg-[var(--m3-surface-low)] shadow-2xl grid grid-cols-1 lg:grid-cols-12">
+      {/* Left Scenic Portal Visual */}
+      <div className="lg:col-span-6 relative min-h-[220px] lg:min-h-[560px] flex flex-col justify-between p-6 sm:p-8 text-white bg-[#1D120E]">
+        <img
+          src="https://images.unsplash.com/photo-1477587458883-47145ed94245?auto=format&fit=crop&w=1000&q=80"
+          alt="Jaipur palace heritage architecture"
+          className="absolute inset-0 w-full h-full object-cover opacity-80"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#091F1C]/95 via-[#091F1C]/50 to-[#091F1C]/30" />
+
+        <div className="relative z-10 flex items-center justify-between gap-2">
+          <Link href="/" className="inline-flex items-center gap-2.5">
+            <span className="w-9 h-9 rounded-full bg-[#6ED8C8] text-[#003731] flex items-center justify-center shadow-md">
+              <Compass className="w-4.5 h-4.5" />
             </span>
+            <span className="font-bold text-lg tracking-tight">Voyager AI</span>
           </Link>
-          <h1 className="text-2xl font-bold">Create Your Account</h1>
+          <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-white/15 backdrop-blur-md text-[#FFDCBA]">
+            Free Account
+          </span>
+        </div>
+
+        <div className="relative z-10 space-y-4 mt-8 lg:mt-0">
+          <div className="space-y-1.5">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#8BF5E4] flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5" /> Start Planning Smarter
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-bold leading-tight">
+              Three budget tiers, verified routes & one-tap group trip rooms.
+            </h2>
+          </div>
+
+          <div className="hidden sm:block p-4 rounded-2xl bg-black/45 backdrop-blur-md border border-white/15 space-y-2 text-xs">
+            <div className="flex items-center justify-between text-[#FFDCBA] font-bold">
+              <span className="inline-flex items-center gap-1">
+                <MapPin className="w-3.5 h-3.5" /> Jaipur · Udaipur · Goa
+              </span>
+              <span>₹ Budget Ready</span>
+            </div>
+            <div className="flex flex-wrap gap-2 text-white/90">
+              <span className="inline-flex items-center gap-1">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#6ED8C8]" /> Pin External Hotels
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#6ED8C8]" /> 9:16 Wrapped Posters
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Right Form Column */}
+      <div className="lg:col-span-6 p-6 sm:p-9 flex flex-col justify-center space-y-5">
+        <div className="inline-flex p-1 rounded-full bg-[var(--m3-surface-container)] border border-[var(--m3-outline-variant)] self-start">
+          <Link
+            href="/login"
+            className="px-4 py-1.5 rounded-full text-xs font-semibold text-[var(--m3-on-surface-variant)] hover:text-[var(--m3-on-surface)]"
+          >
+            Sign In
+          </Link>
+          <span className="px-4 py-1.5 rounded-full text-xs font-bold bg-[var(--m3-primary)] text-[var(--m3-on-primary)]">
+            Create Account
+          </span>
+        </div>
+
+        <div className="space-y-1">
+          <h1 className="text-2xl sm:text-3xl font-bold">Create Your Account</h1>
           <p className="text-sm text-[var(--m3-on-surface-variant)]">
-            Save multi-tier itineraries, track expenses, and share trips privately.
+            Save multi-tier itineraries, split expenses, and collaborate in Group Rooms.
           </p>
         </div>
 
@@ -78,6 +134,7 @@ export function RegisterClient({ googleEnabled }: { googleEnabled: boolean }) {
               variant="outlined"
               size="large"
               onClick={() => signIn("google", { callbackUrl: "/dashboard" })}
+              sx={{ borderRadius: 9999 }}
             >
               Sign up with Google
             </Button>
@@ -124,7 +181,15 @@ export function RegisterClient({ googleEnabled }: { googleEnabled: boolean }) {
               },
             }}
           />
-          <Button type="submit" fullWidth variant="contained" size="large" disabled={loading}>
+          <Button
+            type="submit"
+            fullWidth
+            variant="contained"
+            size="large"
+            disabled={loading}
+            endIcon={<ArrowRight className="w-4 h-4" />}
+            sx={{ borderRadius: 9999 }}
+          >
             {loading ? "Creating account..." : "Create Account"}
           </Button>
         </form>
@@ -135,7 +200,7 @@ export function RegisterClient({ googleEnabled }: { googleEnabled: boolean }) {
             Sign in
           </Link>
         </p>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
