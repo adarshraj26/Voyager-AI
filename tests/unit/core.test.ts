@@ -18,6 +18,11 @@ import {
 import { calculateGroupSettlements } from "@/services/split.service";
 import { getIndiaSeasonalAdvisories } from "@/lib/utilities/india-advisories";
 import { formatTripForWhatsApp } from "@/lib/utilities/whatsapp-summary";
+import { matchCuratedIndianDestinations } from "@/lib/google-maps/places.service";
+import { parseHotelUrlStructure } from "@/lib/utilities/hotel-link-parser";
+import { buildTripIcsContent } from "@/lib/utilities/ics-export";
+import { getIndiaArrivalHubGuide } from "@/lib/utilities/india-arrival-hub";
+import { computeTripWrappedStats } from "@/lib/utilities/wrapped-stats";
 
 describe("Authentication password helpers", () => {
   it("hashes and verifies matching passwords while rejecting mismatches", async () => {
@@ -413,5 +418,324 @@ describe("Group expense splitting, India advisories & WhatsApp formatter", () =>
     expect(text).toContain("*Goa Winter Escape*");
     expect(text).toContain("Mumbai → Goa, India (Train (IRCTC))");
     expect(text).toContain("Colva Beach");
+  });
+
+  it("disambiguates Goa, India and Colva, South Goa without falling back to Goa, Rajasthan", () => {
+    const goaMatches = matchCuratedIndianDestinations("Goa, India");
+    expect(goaMatches.length).toBeGreaterThan(0);
+    expect(goaMatches[0].name).toBe("Goa, India");
+    expect(goaMatches[0].formattedAddress).not.toContain("Rajasthan");
+
+    const colvaMatches = matchCuratedIndianDestinations("Colva, South Goa");
+    expect(colvaMatches[0].name).toBe("Colva, South Goa, India");
+    expect(colvaMatches[0].latitude).toBeCloseTo(15.2799, 2);
+  });
+
+  it("extracts hotel name, platform, and coordinates from booking and Google Maps URLs", () => {
+    const agoda = parseHotelUrlStructure(
+      "https://www.agoda.com/williams-beach-resort/hotel/goa-in.html"
+    );
+    expect(agoda?.platform).toBe("Agoda");
+    expect(agoda?.extractedName).toBe("Williams Beach Resort");
+    expect(agoda?.extractedLocality).toBe("Goa, India");
+
+    const gmaps = parseHotelUrlStructure(
+      "https://www.google.com/maps/place/Williams+Beach+Resort/@15.2804,73.9221,17z"
+    );
+    expect(gmaps?.platform).toBe("Google Maps");
+    expect(gmaps?.extractedName).toBe("Williams Beach Resort");
+    expect(gmaps?.latitude).toBeCloseTo(15.2804, 4);
+    expect(gmaps?.longitude).toBeCloseTo(73.9221, 4);
+
+    // Reject localhost/SSRF URLs
+    expect(parseHotelUrlStructure("http://127.0.0.1:3000/secret")).toBeNull();
+  });
+
+  it("generates zone-aware India arrival hub & last-mile guides", () => {
+    const southGoa = getIndiaArrivalHubGuide({
+      destination: "Goa, India",
+      originCity: "Mumbai",
+      arrivalTransportMode: "Train (IRCTC)",
+      startingZone: "South Goa",
+    });
+    expect(southGoa.recommendedHubs[0].name).toContain("Madgaon Junction");
+    expect(southGoa.originSummary).toContain("Mumbai");
+
+    const northGoa = getIndiaArrivalHubGuide({
+      destination: "Goa, India",
+      originCity: "Bengaluru",
+      arrivalTransportMode: "Flight",
+      startingZone: "North Goa",
+    });
+    expect(northGoa.recommendedHubs[0].name).toContain("Thivim");
+  });
+
+  it("builds valid RFC-5545 ICS calendar content from itinerary activities", () => {
+    const ics = buildTripIcsContent({
+      id: "t1",
+      userId: "u1",
+      title: "Goa Test Trip",
+      destination: "Goa, India",
+      destinations: [],
+      country: "India",
+      latitude: null,
+      longitude: null,
+      coverImage: null,
+      startDate: "2026-12-23T00:00:00.000Z",
+      endDate: "2026-12-25T00:00:00.000Z",
+      totalDays: 2,
+      adults: 2,
+      children: 0,
+      infants: 0,
+      travelers: 2,
+      tripType: "couple",
+      selectedBudgetTier: "LOW",
+      customBudget: null,
+      currency: "INR",
+      preferences: {
+        originCity: "Mumbai",
+        arrivalTransportMode: "Train (IRCTC)",
+        startingZone: "South Goa",
+        zoneNightsBreakdown: [],
+        interests: [],
+        pace: "Balanced",
+        transportPreference: "Scooty",
+        foodPreference: "Mixed",
+        accommodationPreference: "",
+        accessibilityRequirements: "",
+        placesToAvoid: "",
+        specialRequests: "",
+      },
+      status: "READY",
+      isPublic: false,
+      weatherSummary: null,
+      travelInfo: null,
+      documentChecklist: null,
+      participants: null,
+      createdAt: "2026-12-01T00:00:00.000Z",
+      updatedAt: "2026-12-01T00:00:00.000Z",
+      budgets: [],
+      days: [
+        {
+          id: "d1",
+          tripId: "t1",
+          budgetType: "LOW",
+          dayNumber: 1,
+          date: "2026-12-23T00:00:00.000Z",
+          title: "South Goa Coast",
+          description: null,
+          weatherNote: null,
+          totalDistanceKm: 5,
+          totalTravelMinutes: 15,
+          estimatedDayCost: 500,
+          activities: [
+            {
+              id: "act1",
+              itineraryDayId: "d1",
+              placeName: "Colva Beach",
+              category: "ACTIVITY",
+              address: "Colva, South Goa",
+              latitude: null,
+              longitude: null,
+              placeId: null,
+              photoUrl: null,
+              startTime: "16:30",
+              endTime: "18:30",
+              duration: 120,
+              distanceFromPrevKm: 0,
+              transportMode: "Scooty",
+              travelDuration: 0,
+              estimatedCost: 200,
+              priceLevel: null,
+              openingHours: null,
+              hoursVerified: false,
+              sourceStatus: "UNVERIFIED_ESTIMATE",
+              googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=Colva",
+              description: "Evening beach walk",
+              recommendationReason: null,
+              notes: null,
+              isCompleted: false,
+              sequence: 1,
+            },
+          ],
+        },
+      ],
+      accommodations: [],
+      expenses: [],
+      packingItems: [],
+      chats: [],
+      shares: [],
+    });
+
+    expect(ics).toContain("BEGIN:VCALENDAR");
+    expect(ics).toContain("DTSTART:20261223T163000");
+    expect(ics).toContain("SUMMARY:Day 1: Colva Beach");
+    expect(ics).toContain("END:VCALENDAR");
+  });
+
+  it("computes Voyager Wrapped trip awards & MVP spender stats", () => {
+    const stats = computeTripWrappedStats({
+      id: "t1",
+      userId: "u1",
+      title: "Goa Wrapped Demo",
+      destination: "Goa, India",
+      destinations: [],
+      country: "India",
+      latitude: null,
+      longitude: null,
+      coverImage: null,
+      startDate: "2026-12-23T00:00:00.000Z",
+      endDate: "2026-12-26T00:00:00.000Z",
+      totalDays: 4,
+      adults: 3,
+      children: 0,
+      infants: 0,
+      travelers: 3,
+      tripType: "friends",
+      selectedBudgetTier: "LOW",
+      customBudget: null,
+      currency: "INR",
+      preferences: {
+        originCity: "Pune",
+        arrivalTransportMode: "Bus",
+        startingZone: "South Goa",
+        zoneNightsBreakdown: [],
+        interests: [],
+        pace: "Balanced",
+        transportPreference: "Scooty",
+        foodPreference: "Mixed",
+        accommodationPreference: "",
+        accessibilityRequirements: "",
+        placesToAvoid: "",
+        specialRequests: "",
+      },
+      status: "READY",
+      isPublic: false,
+      weatherSummary: null,
+      travelInfo: null,
+      documentChecklist: null,
+      participants: ["Adarsh", "Riya", "Kabir"],
+      createdAt: "2026-12-01T00:00:00.000Z",
+      updatedAt: "2026-12-01T00:00:00.000Z",
+      budgets: [
+        {
+          id: "b1",
+          tripId: "t1",
+          budgetType: "LOW",
+          totalEstimatedCost: 18000,
+          currency: "INR",
+          breakdown: {
+            flights: 0,
+            accommodation: 6000,
+            transportation: 3000,
+            food: 5000,
+            activities: 2500,
+            shopping: 1000,
+            miscellaneous: 500,
+          },
+          overview: null,
+          isSelected: true,
+        },
+      ],
+      days: [
+        {
+          id: "d1",
+          tripId: "t1",
+          budgetType: "LOW",
+          dayNumber: 1,
+          date: "2026-12-23T00:00:00.000Z",
+          title: "South Goa Beaches",
+          description: null,
+          weatherNote: null,
+          totalDistanceKm: 18.5,
+          totalTravelMinutes: 40,
+          estimatedDayCost: 2200,
+          activities: [
+            {
+              id: "act1",
+              itineraryDayId: "d1",
+              placeName: "Palolem Beach",
+              category: "ACTIVITY",
+              address: "South Goa",
+              latitude: null,
+              longitude: null,
+              placeId: null,
+              photoUrl: null,
+              startTime: "10:00",
+              endTime: "12:00",
+              duration: 120,
+              distanceFromPrevKm: 0,
+              transportMode: "Scooty",
+              travelDuration: 0,
+              estimatedCost: 200,
+              priceLevel: null,
+              openingHours: null,
+              hoursVerified: false,
+              sourceStatus: "UNVERIFIED_ESTIMATE",
+              googleMapsUrl: null,
+              description: "Calm morning cove",
+              recommendationReason: null,
+              notes: null,
+              isCompleted: false,
+              sequence: 1,
+            },
+            {
+              id: "act2",
+              itineraryDayId: "d1",
+              placeName: "Cabo de Rama",
+              category: "ATTRACTION",
+              address: "South Goa",
+              latitude: null,
+              longitude: null,
+              placeId: null,
+              photoUrl: null,
+              startTime: "16:30",
+              endTime: "18:30",
+              duration: 120,
+              distanceFromPrevKm: 18.5,
+              transportMode: "Scooty",
+              travelDuration: 40,
+              estimatedCost: 0,
+              priceLevel: null,
+              openingHours: null,
+              hoursVerified: false,
+              sourceStatus: "UNVERIFIED_ESTIMATE",
+              googleMapsUrl: null,
+              description: "Cliff sunset",
+              recommendationReason: null,
+              notes: null,
+              isCompleted: false,
+              sequence: 2,
+            },
+          ],
+        },
+      ],
+      accommodations: [],
+      expenses: [
+        {
+          id: "e1",
+          tripId: "t1",
+          category: "ACCOMMODATION",
+          description: "Beach huts",
+          estimatedAmount: 6000,
+          actualAmount: 6000,
+          paidBy: "Riya",
+          splitBetween: ["Adarsh", "Riya", "Kabir"],
+          currency: "INR",
+          dayNumber: 1,
+          date: null,
+        },
+      ],
+      packingItems: [],
+      chats: [],
+      shares: [],
+    });
+
+    expect(stats.totalKm).toBe(18.5);
+    expect(stats.perPersonCost).toBe(6000);
+    expect(stats.mostScenicDay?.dayNumber).toBe(1);
+    expect(stats.mvpSpender?.name).toBe("Riya");
+    expect(stats.mvpSpender?.paid).toBe(6000);
+    expect(stats.routePoints.length).toBe(2);
   });
 });

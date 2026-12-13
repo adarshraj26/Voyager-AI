@@ -32,14 +32,58 @@ function getServerMapsKey(): string | null {
   return process.env.GOOGLE_MAPS_SERVER_API_KEY?.trim() || null;
 }
 
-function matchCuratedIndianDestinations(trimmed: string): PlaceCandidate[] {
+const INDIA_SUBZONE_ANCHORS: Array<{
+  keywords: string[];
+  label: string;
+  latitude: number;
+  longitude: number;
+}> = [
+  { keywords: ["colva"], label: "Colva, South Goa, India", latitude: 15.2799, longitude: 73.9224 },
+  { keywords: ["varca"], label: "Varca, South Goa, India", latitude: 15.2248, longitude: 73.9378 },
+  { keywords: ["benaulim"], label: "Benaulim, South Goa, India", latitude: 15.2571, longitude: 73.9255 },
+  { keywords: ["cavelossim"], label: "Cavelossim, South Goa, India", latitude: 15.1743, longitude: 73.9478 },
+  { keywords: ["palolem", "canacona"], label: "Palolem, South Goa, India", latitude: 15.01, longitude: 74.0232 },
+  { keywords: ["agonda"], label: "Agonda, South Goa, India", latitude: 15.0445, longitude: 73.988 },
+  { keywords: ["south goa", "margao", "madgaon"], label: "South Goa, Goa, India", latitude: 15.2736, longitude: 73.9581 },
+  { keywords: ["baga"], label: "Baga, North Goa, India", latitude: 15.5553, longitude: 73.7517 },
+  { keywords: ["calangute"], label: "Calangute, North Goa, India", latitude: 15.5439, longitude: 73.7553 },
+  { keywords: ["candolim"], label: "Candolim, North Goa, India", latitude: 15.5181, longitude: 73.7626 },
+  { keywords: ["anjuna"], label: "Anjuna, North Goa, India", latitude: 15.5736, longitude: 73.7407 },
+  { keywords: ["vagator"], label: "Vagator, North Goa, India", latitude: 15.603, longitude: 73.7336 },
+  { keywords: ["assagao"], label: "Assagao, North Goa, India", latitude: 15.5919, longitude: 73.776 },
+  { keywords: ["morjim", "arambol", "ashwem"], label: "Morjim & Arambol, North Goa, India", latitude: 15.6305, longitude: 73.7332 },
+  { keywords: ["north goa", "mapusa"], label: "North Goa, Goa, India", latitude: 15.5553, longitude: 73.7553 },
+  { keywords: ["old goa", "panjim", "panaji"], label: "Panaji & Old Goa, Goa, India", latitude: 15.4909, longitude: 73.8278 },
+];
+
+export function matchCuratedIndianDestinations(trimmed: string): PlaceCandidate[] {
   const q = trimmed.toLowerCase();
-  return CURATED_DESTINATIONS.filter(
-    (d) =>
-      d.name.toLowerCase().includes(q) ||
-      d.region.toLowerCase().includes(q) ||
-      d.country.toLowerCase().includes(q)
-  ).map((d) => ({
+  const cleanQ = q.replace(/,\s*india$/i, "").trim();
+  if (!cleanQ) return [];
+
+  const subzoneMatches: PlaceCandidate[] = INDIA_SUBZONE_ANCHORS.filter((z) =>
+    z.keywords.some((kw) => cleanQ.includes(kw))
+  ).map((z) => ({
+    placeId: `in-zone-${z.keywords[0].replace(/\s+/g, "-")}`,
+    name: z.label,
+    formattedAddress: z.label,
+    latitude: z.latitude,
+    longitude: z.longitude,
+    hoursVerified: false,
+    googleMapsUrl: `https://www.google.com/maps/search/?api=1&query=${z.latitude},${z.longitude}`,
+    source: "curated" as const,
+  }));
+
+  const curated = CURATED_DESTINATIONS.filter((d) => {
+    const dName = d.name.toLowerCase();
+    const dRegion = d.region.toLowerCase();
+    return (
+      dName.includes(cleanQ) ||
+      cleanQ.includes(dName) ||
+      dRegion.includes(cleanQ) ||
+      cleanQ.includes(dRegion)
+    );
+  }).map((d) => ({
     placeId: d.slug,
     name: `${d.name}, ${d.country}`,
     formattedAddress:
@@ -53,6 +97,8 @@ function matchCuratedIndianDestinations(trimmed: string): PlaceCandidate[] {
     googleMapsUrl: `https://www.google.com/maps/search/?api=1&query=${d.latitude},${d.longitude}`,
     source: "curated" as const,
   }));
+
+  return [...subzoneMatches, ...curated];
 }
 
 export async function autocompleteDestination(query: string): Promise<{
@@ -119,7 +165,10 @@ export async function autocompleteDestination(query: string): Promise<{
   }
 
   // Fallback to keyless Open-Meteo Geocoding API scoped to India (countryCode=IN)
-  const cleanSearchName = trimmed.replace(/,\s*india$/i, "").trim();
+  const cleanSearchName = trimmed
+    .replace(/,\s*india$/i, "")
+    .split(",")[0]
+    .trim();
   const mapOpenMeteoResults = (
     results: Array<{
       id: number;
@@ -130,16 +179,28 @@ export async function autocompleteDestination(query: string): Promise<{
       longitude: number;
     }>
   ): PlaceCandidate[] =>
-    results.map((r) => ({
-      placeId: `om-${r.id}`,
-      name: r.country ? `${r.name}, ${r.country}` : r.name,
-      formattedAddress: [r.name, r.admin1, r.country].filter(Boolean).join(", "),
-      latitude: r.latitude,
-      longitude: r.longitude,
-      hoursVerified: false,
-      googleMapsUrl: `https://www.google.com/maps/search/?api=1&query=${r.latitude},${r.longitude}`,
-      source: "open-meteo-geocoding",
-    }));
+    results
+      .filter((r) => {
+        // Guard against tiny homonymous villages like "Goa, Rajasthan" when searching "Goa"
+        if (
+          r.name.toLowerCase() === "goa" &&
+          r.admin1 &&
+          r.admin1.toLowerCase() !== "goa"
+        ) {
+          return false;
+        }
+        return true;
+      })
+      .map((r) => ({
+        placeId: `om-${r.id}`,
+        name: r.country ? `${r.name}, ${r.country}` : r.name,
+        formattedAddress: [r.name, r.admin1, r.country].filter(Boolean).join(", "),
+        latitude: r.latitude,
+        longitude: r.longitude,
+        hoursVerified: false,
+        googleMapsUrl: `https://www.google.com/maps/search/?api=1&query=${r.latitude},${r.longitude}`,
+        source: "open-meteo-geocoding",
+      }));
 
   try {
     const geoRes = await fetch(
@@ -363,5 +424,101 @@ export async function searchDestinationPlaces(params: {
     hospitals,
     policeStations,
     pharmacies,
+  };
+}
+
+export async function searchPlacesAroundHotel(params: {
+  hotelName: string;
+  areaOrCity: string;
+  hintLat?: number | null;
+  hintLng?: number | null;
+}): Promise<{
+  hotelCandidate: PlaceCandidate | null;
+  resolvedLat: number | null;
+  resolvedLng: number | null;
+  resolvedAddress: string;
+  mapsAvailable: boolean;
+  nearbyCandidates: {
+    beachesAndNature: PlaceCandidate[];
+    marketsAndShopping: PlaceCandidate[];
+    foodAndCafes: PlaceCandidate[];
+    attractions: PlaceCandidate[];
+  };
+}> {
+  const key = getServerMapsKey();
+  const fullHotelQuery = `${params.hotelName}, ${params.areaOrCity}, India`;
+
+  let hotelCandidate: PlaceCandidate | null = null;
+  let resolvedLat: number | null =
+    typeof params.hintLat === "number" ? params.hintLat : null;
+  let resolvedLng: number | null =
+    typeof params.hintLng === "number" ? params.hintLng : null;
+  let resolvedAddress = `${params.areaOrCity}`;
+
+  if (key) {
+    const biasHint =
+      resolvedLat !== null && resolvedLng !== null
+        ? { latitude: resolvedLat, longitude: resolvedLng }
+        : undefined;
+    const matches = await textSearchPlaces(fullHotelQuery, key, 2, biasHint);
+    if (matches[0]) {
+      hotelCandidate = matches[0];
+      resolvedLat = matches[0].latitude;
+      resolvedLng = matches[0].longitude;
+      resolvedAddress = matches[0].formattedAddress || resolvedAddress;
+    }
+  }
+
+  if (resolvedLat === null || resolvedLng === null) {
+    const geo = await geocodeDestination(params.areaOrCity);
+    if (geo) {
+      resolvedLat = geo.latitude;
+      resolvedLng = geo.longitude;
+      resolvedAddress = geo.formattedAddress || resolvedAddress;
+    }
+  }
+
+  if (!key) {
+    return {
+      hotelCandidate,
+      resolvedLat,
+      resolvedLng,
+      resolvedAddress,
+      mapsAvailable: false,
+      nearbyCandidates: {
+        beachesAndNature: [],
+        marketsAndShopping: [],
+        foodAndCafes: [],
+        attractions: [],
+      },
+    };
+  }
+
+  const bias =
+    resolvedLat !== null && resolvedLng !== null
+      ? { latitude: resolvedLat, longitude: resolvedLng }
+      : undefined;
+
+  const anchorLabel = params.areaOrCity;
+  const [beachesAndNature, marketsAndShopping, foodAndCafes, attractions] =
+    await Promise.all([
+      textSearchPlaces(`beaches viewpoints waterfalls nature near ${anchorLabel}`, key, 6, bias),
+      textSearchPlaces(`local markets shopping flea market bazaar near ${anchorLabel}`, key, 5, bias),
+      textSearchPlaces(`popular cafes restaurants shacks near ${anchorLabel}`, key, 6, bias),
+      textSearchPlaces(`tourist attractions heritage spots near ${anchorLabel}`, key, 6, bias),
+    ]);
+
+  return {
+    hotelCandidate,
+    resolvedLat,
+    resolvedLng,
+    resolvedAddress,
+    mapsAvailable: true,
+    nearbyCandidates: {
+      beachesAndNature,
+      marketsAndShopping,
+      foodAndCafes,
+      attractions,
+    },
   };
 }

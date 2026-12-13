@@ -7,13 +7,17 @@ import {
   CheckCircle2,
   Circle,
   Clock,
+  CloudRain,
   Edit3,
   ExternalLink,
+  Film,
+  Loader2,
   MapPin,
   Navigation,
   Plus,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import Button from "@mui/material/Button";
@@ -29,28 +33,46 @@ import MenuItem from "@mui/material/MenuItem";
 import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
 import { useNotification } from "@/components/ui/NotificationProvider";
+import { SpotExtractorModal } from "@/components/itinerary/SpotExtractorModal";
 import { formatCurrency } from "@/lib/utilities/currency";
-import type { SerializedActivity, SerializedItineraryDay, SerializedTrip } from "@/types/trip";
+import type {
+  SerializedActivity,
+  SerializedItineraryDay,
+  SerializedTrip,
+  VoteOption,
+} from "@/types/trip";
 
 interface DayTimelineProps {
   tripId: string;
+  destination: string;
   currency: string;
   days: SerializedItineraryDay[];
   readOnly?: boolean;
+  collaborativeToken?: string;
+  votesMap?: Record<string, Record<string, VoteOption>>;
+  defaultVoterName?: string;
   onTripUpdated: (trip: SerializedTrip) => void;
 }
 
 export function DayTimeline({
   tripId,
+  destination,
   currency,
   days,
   readOnly = false,
+  collaborativeToken,
+  votesMap = {},
+  defaultVoterName = "You",
   onTripUpdated,
 }: DayTimelineProps) {
   const { notify } = useNotification();
   const [selectedDayNum, setSelectedDayNum] = useState<number>(days[0]?.dayNumber ?? 1);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [optimisticComplete, setOptimisticComplete] = useState<Record<string, boolean>>({});
+  const [planBBusy, setPlanBBusy] = useState<"RAIN_PROOF" | "LESS_PACKED" | null>(null);
+  const [extractorOpen, setExtractorOpen] = useState(false);
+  const [voterName, setVoterName] = useState(defaultVoterName);
+  const [votingActivityId, setVotingActivityId] = useState<string | null>(null);
 
   // Add Activity Dialog
   const [addOpen, setAddOpen] = useState(false);
@@ -175,6 +197,70 @@ export function DayTimeline({
     setEditing(null);
   };
 
+  const canVote = !readOnly || Boolean(collaborativeToken);
+
+  const handlePlanB = async (mode: "RAIN_PROOF" | "LESS_PACKED") => {
+    if (!activeDay || planBBusy || readOnly) return;
+    setPlanBBusy(mode);
+    try {
+      const res = await fetch(`/api/trips/${tripId}/plan-b`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dayId: activeDay.id, mode }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        notify(data.error ?? "Plan B optimization failed", "error");
+        return;
+      }
+      if (data.trip) onTripUpdated(data.trip);
+      notify(
+        data.swapSummary ||
+          (mode === "RAIN_PROOF"
+            ? `Day ${activeDay.dayNumber} switched to Rain-Proof Plan B!`
+            : `Day ${activeDay.dayNumber} paced smoothly!`),
+        "success"
+      );
+    } catch {
+      notify("Network error applying Plan B", "error");
+    } finally {
+      setPlanBBusy(null);
+    }
+  };
+
+  const handleVote = async (activityId: string, option: VoteOption) => {
+    if (!canVote) return;
+    const cleanName = voterName.trim() || "Traveller";
+    const currentVote = votesMap[activityId]?.[cleanName] ?? null;
+    const nextVote = currentVote === option ? null : option;
+
+    setVotingActivityId(activityId);
+    try {
+      const endpoint = collaborativeToken
+        ? `/api/share/${collaborativeToken}/vote`
+        : `/api/trips/${tripId}/vote`;
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          activityId,
+          voterName: cleanName,
+          vote: nextVote,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.trip) {
+        onTripUpdated(data.trip);
+      } else {
+        notify(data.error ?? "Could not save vote", "error");
+      }
+    } catch {
+      notify("Failed to record vote", "error");
+    } finally {
+      setVotingActivityId(null);
+    }
+  };
+
   if (!activeDay) {
     return <p className="text-sm text-[var(--m3-on-surface-variant)]">No days found.</p>;
   }
@@ -199,34 +285,112 @@ export function DayTimeline({
           })}
         </div>
         {!readOnly && (
-          <Button
-            variant="contained"
-            size="small"
-            startIcon={<Plus className="w-4 h-4" />}
-            onClick={() => setAddOpen(true)}
-          >
-            Add Activity
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<Film className="w-4 h-4" />}
+              onClick={() => setExtractorOpen(true)}
+            >
+              Paste Reel / Vlog / Blog
+            </Button>
+            <Button
+              variant="contained"
+              size="small"
+              startIcon={<Plus className="w-4 h-4" />}
+              onClick={() => setAddOpen(true)}
+            >
+              Add Activity
+            </Button>
+          </div>
         )}
       </div>
+
+      {/* Collaborative Voter Bar */}
+      {collaborativeToken && (
+        <Card className="border border-[var(--m3-primary-container)] bg-[var(--m3-surface-low)]">
+          <CardContent className="p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs sm:text-sm">
+              <strong className="text-[var(--m3-primary)]">Group Trip Room Active:</strong>{" "}
+              Vote 👍 Must-Do, 🤔 Maybe, or 👎 Skip on any activity below—and add shared expenses in
+              Budget Breakdown!
+            </div>
+            <TextField
+              size="small"
+              label="Your Name for Voting"
+              value={voterName}
+              onChange={(e) => setVoterName(e.target.value)}
+              sx={{ width: 190 }}
+            />
+          </CardContent>
+        </Card>
+      )}
 
       {/* Day Header Card */}
       <Card>
         <CardContent className="p-5 flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h2 className="text-xl font-bold">
-              Day {activeDay.dayNumber}: {activeDay.title}
-            </h2>
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-xl font-bold">
+                Day {activeDay.dayNumber}: {activeDay.title}
+              </h2>
+              {activeDay.weatherNote &&
+                /rain|shower|drizzle|storm/i.test(activeDay.weatherNote) && (
+                  <Chip
+                    size="small"
+                    color="warning"
+                    icon={<CloudRain className="w-3.5 h-3.5" />}
+                    label="Rain Expected — Plan B Recommended"
+                  />
+                )}
+            </div>
             {activeDay.description && (
               <p className="text-sm text-[var(--m3-on-surface-variant)]">
                 {activeDay.description}
               </p>
             )}
-            {activeDay.weatherNote && (
-              <Chip size="small" label={activeDay.weatherNote} color="secondary" />
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {activeDay.weatherNote && (
+                <Chip size="small" label={activeDay.weatherNote} color="secondary" />
+              )}
+              {!readOnly && (
+                <>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    color="secondary"
+                    disabled={planBBusy !== null}
+                    onClick={() => handlePlanB("RAIN_PROOF")}
+                    startIcon={
+                      planBBusy === "RAIN_PROOF" ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <CloudRain className="w-3.5 h-3.5" />
+                      )
+                    }
+                  >
+                    {planBBusy === "RAIN_PROOF" ? "Swapping Indoor..." : "Rain-Proof Day"}
+                  </Button>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    disabled={planBBusy !== null}
+                    onClick={() => handlePlanB("LESS_PACKED")}
+                    startIcon={
+                      planBBusy === "LESS_PACKED" ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Sparkles className="w-3.5 h-3.5" />
+                      )
+                    }
+                  >
+                    {planBBusy === "LESS_PACKED" ? "Relaxing Pace..." : "Make Less Packed"}
+                  </Button>
+                </>
+              )}
+            </div>
           </div>
-          <div className="flex flex-wrap gap-4 text-xs">
+          <div className="flex flex-wrap items-center gap-3 text-xs">
             <div className="px-3.5 py-2 rounded-2xl bg-[var(--m3-surface-container)]">
               <span className="text-[var(--m3-on-surface-variant)] block">Day Est.</span>
               <strong className="text-sm text-[var(--m3-primary)]">
@@ -239,6 +403,29 @@ export function DayTimeline({
                 {activeDay.totalDistanceKm} km · {activeDay.totalTravelMinutes}m
               </strong>
             </div>
+            {activeDay.activities.length >= 2 && (
+              <Button
+                component="a"
+                href={(() => {
+                  const pts = activeDay.activities.map((a) =>
+                    a.latitude && a.longitude
+                      ? `${a.latitude},${a.longitude}`
+                      : encodeURIComponent(a.address || a.placeName)
+                  );
+                  const origin = pts[0];
+                  const dest = pts[pts.length - 1];
+                  const wp = pts.slice(1, -1).join("|");
+                  return `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}${wp ? `&waypoints=${encodeURIComponent(wp)}` : ""}`;
+                })()}
+                target="_blank"
+                rel="noopener noreferrer"
+                size="small"
+                variant="outlined"
+                startIcon={<Navigation className="w-3.5 h-3.5" />}
+              >
+                Open Day in Maps
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -249,7 +436,16 @@ export function DayTimeline({
           const isVerified = act.sourceStatus === "VERIFIED_PLACE";
           const isCompleted = optimisticComplete[act.id] ?? act.isCompleted;
           return (
-            <div key={act.id} className="relative">
+            <div key={act.id} className="relative space-y-2">
+              {idx > 0 && (act.travelDuration > 0 || act.distanceFromPrevKm > 0) && (
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--m3-surface-container)] border border-[var(--m3-outline-variant)] text-[11px] font-medium text-[var(--m3-on-surface-variant)]">
+                  <Navigation className="w-3 h-3 text-[var(--m3-primary)]" />
+                  <span>
+                    {act.travelDuration}m · {act.transportMode}
+                    {act.distanceFromPrevKm > 0 ? ` · ${act.distanceFromPrevKm} km from prev stop` : ""}
+                  </span>
+                </div>
+              )}
               <span
                 className={`absolute -left-6 sm:-left-8 top-5 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold border-2 ${
                   isCompleted
@@ -341,6 +537,57 @@ export function DayTimeline({
                           Hours: {act.hoursVerified ? act.openingHours : "Unverified"}
                         </span>
                       </div>
+
+                      {/* Group Voting Pill Strip */}
+                      {(() => {
+                        const actVotes = votesMap[act.id] ?? {};
+                        const entries = Object.values(actVotes);
+                        const mustCount = entries.filter((v) => v === "MUST_DO").length;
+                        const maybeCount = entries.filter((v) => v === "MAYBE").length;
+                        const skipCount = entries.filter((v) => v === "SKIP").length;
+                        const myVote = actVotes[voterName.trim() || "You"] ?? null;
+                        if (!canVote && entries.length === 0) return null;
+
+                        const voteButtons: Array<{
+                          key: VoteOption;
+                          emoji: string;
+                          label: string;
+                          count: number;
+                        }> = [
+                          { key: "MUST_DO", emoji: "👍", label: "Must-Do", count: mustCount },
+                          { key: "MAYBE", emoji: "🤔", label: "Maybe", count: maybeCount },
+                          { key: "SKIP", emoji: "👎", label: "Skip", count: skipCount },
+                        ];
+
+                        return (
+                          <div className="pt-2 flex flex-wrap items-center gap-1.5">
+                            {voteButtons.map((vb) => {
+                              const active = myVote === vb.key;
+                              return (
+                                <button
+                                  key={vb.key}
+                                  type="button"
+                                  disabled={!canVote || votingActivityId === act.id}
+                                  onClick={() => handleVote(act.id, vb.key)}
+                                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 border transition-all cursor-pointer ${
+                                    active
+                                      ? "bg-[var(--m3-primary-container)] text-[var(--m3-on-primary-container)] border-[var(--m3-primary)]"
+                                      : "bg-[var(--m3-surface-container)] text-[var(--m3-on-surface-variant)] border-[var(--m3-outline-variant)] hover:border-[var(--m3-primary)]"
+                                  }`}
+                                >
+                                  <span>{vb.emoji}</span>
+                                  <span>{vb.label}</span>
+                                  {vb.count > 0 && (
+                                    <span className="ml-0.5 font-bold text-[var(--m3-primary)]">
+                                      {vb.count}
+                                    </span>
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        );
+                      })()}
                     </div>
                   </div>
 
@@ -572,6 +819,19 @@ export function DayTimeline({
           </DialogActions>
         </form>
       </Dialog>
+
+      {/* Paste Reel / Vlog / Blog Spot Extractor Modal */}
+      {!readOnly && (
+        <SpotExtractorModal
+          open={extractorOpen}
+          onClose={() => setExtractorOpen(false)}
+          tripId={tripId}
+          destination={destination}
+          currency={currency}
+          days={days}
+          onTripUpdated={onTripUpdated}
+        />
+      )}
     </div>
   );
 }

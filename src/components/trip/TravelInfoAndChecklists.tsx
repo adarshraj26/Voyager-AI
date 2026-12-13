@@ -31,7 +31,9 @@ import DialogTitle from "@mui/material/DialogTitle";
 import IconButton from "@mui/material/IconButton";
 import TextField from "@mui/material/TextField";
 import { useNotification } from "@/components/ui/NotificationProvider";
+import { BookedHotelExplorer } from "@/components/trip/BookedHotelExplorer";
 import { formatCurrency } from "@/lib/utilities/currency";
+import { getIndiaArrivalHubGuide } from "@/lib/utilities/india-arrival-hub";
 import type {
   DocumentChecklistItem,
   SerializedAccommodation,
@@ -40,25 +42,54 @@ import type {
 } from "@/types/trip";
 
 export function AccommodationsTab({
+  tripId,
+  tripDestination,
   accommodations,
+  days,
   currency,
   totalDays,
+  readOnly,
+  onTripUpdated,
 }: {
+  tripId: string;
+  tripDestination: string;
   accommodations: SerializedAccommodation[];
+  days: SerializedItineraryDay[];
   currency: string;
   totalDays: number;
+  readOnly: boolean;
+  onTripUpdated: (trip: SerializedTrip) => void;
 }) {
   const nights = Math.max(1, totalDays - 1);
+  const bookedHotels = accommodations.filter((a) => !a.isEstimatedPrice);
+  const suggestedHotels = accommodations.filter((a) => a.isEstimatedPrice);
 
   return (
-    <div className="space-y-5">
-      <Alert severity="info">
-        Accommodation options are tailored to your selected budget tier. Price figures are
-        estimates—no booking has been made. Check live availability via external links.
-      </Alert>
+    <div className="space-y-6">
+      <BookedHotelExplorer
+        tripId={tripId}
+        tripDestination={tripDestination}
+        currency={currency}
+        days={days}
+        bookedHotels={bookedHotels}
+        readOnly={readOnly}
+        onTripUpdated={onTripUpdated}
+      />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {accommodations.map((stay) => (
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-base font-bold">AI-Suggested Stays for Your Budget Tier</h3>
+          <Chip size="small" variant="outlined" label="Estimated Prices · Not Booked" />
+        </div>
+
+        <Alert severity="info">
+          Suggested accommodation options below are tailored to your selected budget tier. Price
+          figures are estimates—no booking has been made. Check live availability via external
+          links.
+        </Alert>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {suggestedHotels.map((stay) => (
           <Card key={stay.id} className="flex flex-col justify-between">
             <CardContent className="p-5 space-y-3">
               <div className="flex items-start justify-between gap-2">
@@ -109,7 +140,8 @@ export function AccommodationsTab({
               </Button>
             </div>
           </Card>
-        ))}
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -221,6 +253,13 @@ export function TravelInfoTab({
   const weather = trip.weatherSummary;
   const info = trip.travelInfo;
   const docs: DocumentChecklistItem[] = trip.documentChecklist ?? [];
+  const arrivalHub = getIndiaArrivalHubGuide({
+    destination: trip.destination,
+    originCity: trip.preferences?.originCity,
+    arrivalTransportMode: trip.preferences?.arrivalTransportMode,
+    startingZone: trip.preferences?.startingZone,
+    zoneNightsBreakdown: trip.preferences?.zoneNightsBreakdown,
+  });
 
   const togglePacking = async (itemId: string, isPacked: boolean) => {
     if (readOnly) return;
@@ -493,6 +532,69 @@ export function TravelInfoTab({
               </ul>
             </div>
           )}
+        </CardContent>
+      </Card>
+
+      {/* A2. INDIA ARRIVAL HUB & LAST-MILE GUIDE */}
+      <Card className="border border-[var(--m3-outline-variant)]">
+        <CardContent className="p-5 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="space-y-0.5">
+              <h3 className="text-lg font-bold">{arrivalHub.destinationLabel}</h3>
+              <p className="text-xs text-[var(--m3-primary)] font-semibold">
+                {arrivalHub.originSummary}
+              </p>
+            </div>
+            <Chip size="small" color="secondary" label="Last-Mile Playbook" />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {arrivalHub.recommendedHubs.map((hub) => (
+              <div
+                key={hub.name}
+                className="p-4 rounded-2xl bg-[var(--m3-surface-low)] border border-[var(--m3-outline-variant)] space-y-1.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <Chip size="small" label={hub.type} color="primary" variant="outlined" />
+                  <span className="text-[11px] font-medium text-[var(--m3-on-surface-variant)]">
+                    {hub.codeOrArea}
+                  </span>
+                </div>
+                <p className="font-bold text-sm">{hub.name}</p>
+                <p className="text-[11px] font-semibold text-[var(--m3-primary)]">
+                  Best for: {hub.bestForZone}
+                </p>
+                <p className="text-xs text-[var(--m3-on-surface-variant)] leading-relaxed">
+                  {hub.lastMileTip}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+            <div className="p-4 rounded-2xl bg-[var(--m3-surface-container)] space-y-2">
+              <p className="text-xs font-bold uppercase tracking-wider text-[var(--m3-primary)]">
+                Local Transit & Scooty / Cab Options
+              </p>
+              <ul className="list-disc pl-4 space-y-1 text-xs text-[var(--m3-on-surface-variant)]">
+                {arrivalHub.lastMileOptions.map((opt) => (
+                  <li key={opt}>{opt}</li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-[var(--m3-tertiary-container)]/40 border border-[var(--m3-outline-variant)] space-y-2">
+              <p className="text-xs font-bold uppercase tracking-wider text-[var(--m3-tertiary)]">
+                Early Check-In & ID Reminder
+              </p>
+              <p className="text-xs text-[var(--m3-on-surface)] leading-relaxed">
+                {arrivalHub.earlyCheckInTip}
+              </p>
+              <p className="text-[11px] font-medium text-[var(--m3-on-surface-variant)]">
+                {arrivalHub.rentalAndIdNote}
+              </p>
+            </div>
+          </div>
         </CardContent>
       </Card>
 

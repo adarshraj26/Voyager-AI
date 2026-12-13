@@ -5,6 +5,7 @@ import {
   BedDouble,
   Bot,
   Calendar,
+  CalendarPlus,
   Compass,
   Copy,
   Download,
@@ -13,13 +14,16 @@ import {
   Map as MapIcon,
   MapPin,
   MessageCircle,
+  Play,
   Printer,
   Route,
   Share2,
   Sparkles,
+  Trophy,
   Users,
   Utensils,
   Wallet,
+  WifiOff,
 } from "lucide-react";
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
@@ -46,19 +50,26 @@ import {
 } from "@/components/trip/TravelInfoAndChecklists";
 import { formatCurrency } from "@/lib/utilities/currency";
 import { getIndiaSeasonalAdvisories } from "@/lib/utilities/india-advisories";
+import { downloadTripIcs } from "@/lib/utilities/ics-export";
 import { exportTripToPdf } from "@/lib/utilities/pdf-export";
 import { formatTripForWhatsApp } from "@/lib/utilities/whatsapp-summary";
+import { OfflinePocketModal } from "@/components/trip/OfflinePocketModal";
+import { OnTripAutopilotStrip } from "@/components/trip/OnTripAutopilotStrip";
+import { TripFlyoverModal } from "@/components/trip/TripFlyoverModal";
+import { VoyagerWrappedModal } from "@/components/trip/VoyagerWrappedModal";
 import type { BudgetTierType } from "@/lib/validation/trip.schema";
 import type { SerializedTrip } from "@/types/trip";
 
 interface TripDashboardClientProps {
   initialTrip: SerializedTrip;
   readOnly?: boolean;
+  collaborativeToken?: string;
 }
 
 export function TripDashboardClient({
   initialTrip,
   readOnly = false,
+  collaborativeToken,
 }: TripDashboardClientProps) {
   const { notify } = useNotification();
   const [trip, setTrip] = useState<SerializedTrip>(initialTrip);
@@ -68,9 +79,13 @@ export function TripDashboardClient({
   // Edit Trip Title modal
   const [editOpen, setEditOpen] = useState(false);
   const [editTitle, setEditTitle] = useState(initialTrip.title);
+  const [pocketOpen, setPocketOpen] = useState(false);
+  const [flyoverOpen, setFlyoverOpen] = useState(false);
+  const [wrappedOpen, setWrappedOpen] = useState(false);
 
   // Share modal
   const [shareOpen, setShareOpen] = useState(false);
+  const [sharePermission, setSharePermission] = useState<"VIEW" | "EDIT">("EDIT");
   const [creatingShare, setCreatingShare] = useState(false);
 
   const activeDays = useMemo(
@@ -84,7 +99,10 @@ export function TripDashboardClient({
   );
 
   const activeAccommodations = useMemo(
-    () => trip.accommodations.filter((a) => a.budgetType === trip.selectedBudgetTier),
+    () =>
+      trip.accommodations
+        .filter((a) => !a.isEstimatedPrice || a.budgetType === trip.selectedBudgetTier)
+        .sort((a, b) => Number(a.isEstimatedPrice) - Number(b.isEstimatedPrice)),
     [trip.accommodations, trip.selectedBudgetTier]
   );
 
@@ -176,12 +194,17 @@ export function TripDashboardClient({
       const res = await fetch(`/api/trips/${trip.id}/share`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ permission: "VIEW" }),
+        body: JSON.stringify({ permission: sharePermission }),
       });
       const data = await res.json();
       if (res.ok && data.trip) {
         setTrip(data.trip);
-        notify("Shareable link created!", "success");
+        notify(
+          sharePermission === "EDIT"
+            ? "Group Trip Room link created!"
+            : "Read-only share link created!",
+          "success"
+        );
       }
     } catch {
       notify("Failed to create share link", "error");
@@ -213,8 +236,10 @@ export function TripDashboardClient({
   return (
     <div className="space-y-6">
       {readOnly && (
-        <Alert severity="info">
-          You are viewing a shared read-only trip itinerary.
+        <Alert severity={collaborativeToken ? "success" : "info"}>
+          {collaborativeToken
+            ? "Group Trip Room active — vote 👍 Must-Do / 🤔 Maybe / 👎 Skip in Day-by-Day Itinerary and log shared expenses inside Budget Breakdown!"
+            : "You are viewing a shared read-only trip itinerary."}
         </Alert>
       )}
 
@@ -309,6 +334,45 @@ export function TripDashboardClient({
                 WhatsApp
               </Button>
               <Button
+                variant="contained"
+                size="small"
+                color="secondary"
+                startIcon={<Play className="w-4 h-4" />}
+                onClick={() => setFlyoverOpen(true)}
+              >
+                Trip Flyover
+              </Button>
+              <Button
+                variant="outlined"
+                size="small"
+                sx={{ color: "#fff", borderColor: "rgba(255,255,255,0.5)" }}
+                startIcon={<Trophy className="w-4 h-4" />}
+                onClick={() => setWrappedOpen(true)}
+              >
+                Wrapped
+              </Button>
+              <Button
+                variant="outlined"
+                size="small"
+                sx={{ color: "#fff", borderColor: "rgba(255,255,255,0.5)" }}
+                startIcon={<CalendarPlus className="w-4 h-4" />}
+                onClick={() => {
+                  downloadTripIcs(trip);
+                  notify("Calendar (.ics) file downloaded!", "success");
+                }}
+              >
+                Calendar (.ics)
+              </Button>
+              <Button
+                variant="outlined"
+                size="small"
+                sx={{ color: "#fff", borderColor: "rgba(255,255,255,0.5)" }}
+                startIcon={<WifiOff className="w-4 h-4" />}
+                onClick={() => setPocketOpen(true)}
+              >
+                Offline Pocket
+              </Button>
+              <Button
                 variant="outlined"
                 size="small"
                 sx={{ color: "#fff", borderColor: "rgba(255,255,255,0.5)" }}
@@ -355,6 +419,13 @@ export function TripDashboardClient({
           </div>
         )}
       </Card>
+
+      {/* LIVE ON-TRIP AUTOPILOT STRIP */}
+      <OnTripAutopilotStrip
+        trip={trip}
+        days={activeDays}
+        accommodations={activeAccommodations}
+      />
 
       {/* 6 DASHBOARD OVERVIEW CARDS */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
@@ -485,6 +556,37 @@ export function TripDashboardClient({
                 </CardContent>
               </Card>
             )}
+
+            {!readOnly && (
+              <Card className="border border-[var(--m3-primary-container)] bg-[var(--m3-surface-low)]">
+                <CardContent className="p-5 flex flex-wrap items-center justify-between gap-3">
+                  <div className="space-y-0.5">
+                    <p className="text-sm font-bold flex items-center gap-2">
+                      <BedDouble className="w-4 h-4 text-[var(--m3-primary)]" />
+                      {activeAccommodations.some((a) => !a.isEstimatedPrice)
+                        ? `Pinned Stay: ${
+                            activeAccommodations.find((a) => !a.isEstimatedPrice)?.name
+                          }`
+                        : "Already booked your hotel on another app?"}
+                    </p>
+                    <p className="text-xs text-[var(--m3-on-surface-variant)]">
+                      Pin your booked hotel or homestay and let AI suggest nearby beaches, markets,
+                      cafés, and sunset spots around it.
+                    </p>
+                  </div>
+                  <Button
+                    variant="contained"
+                    size="small"
+                    startIcon={<Compass className="w-4 h-4" />}
+                    onClick={() => setActiveTab(4)}
+                  >
+                    {activeAccommodations.some((a) => !a.isEstimatedPrice)
+                      ? "Explore Nearby"
+                      : "Add Booked Hotel"}
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
           </div>
 
           {!readOnly && (
@@ -499,9 +601,13 @@ export function TripDashboardClient({
       {activeTab === 1 && (
         <DayTimeline
           tripId={trip.id}
+          destination={trip.destination}
           currency={trip.currency}
           days={activeDays}
           readOnly={readOnly}
+          collaborativeToken={collaborativeToken}
+          votesMap={trip.travelInfo?.activityVotes}
+          defaultVoterName={collaborativeToken ? "Friend" : "Organizer"}
           onTripUpdated={setTrip}
         />
       )}
@@ -517,14 +623,24 @@ export function TripDashboardClient({
       )}
 
       {activeTab === 3 && (
-        <BudgetManager trip={trip} readOnly={readOnly} onTripUpdated={setTrip} />
+        <BudgetManager
+          trip={trip}
+          readOnly={readOnly}
+          collaborativeToken={collaborativeToken}
+          onTripUpdated={setTrip}
+        />
       )}
 
       {activeTab === 4 && (
         <AccommodationsTab
+          tripId={trip.id}
+          tripDestination={trip.destination}
           accommodations={activeAccommodations}
+          days={activeDays}
           currency={trip.currency}
           totalDays={trip.totalDays}
+          readOnly={readOnly}
+          onTripUpdated={setTrip}
         />
       )}
 
@@ -582,19 +698,57 @@ export function TripDashboardClient({
 
       {/* Share Trip Dialog */}
       <Dialog open={shareOpen} onClose={() => setShareOpen(false)} fullWidth maxWidth="sm">
-        <DialogTitle>Share Your Trip</DialogTitle>
+        <DialogTitle>Share & Collaborate on Your Trip</DialogTitle>
         <DialogContent className="space-y-4 pt-2">
           <p className="text-sm text-[var(--m3-on-surface-variant)]">
-            Generate a private share link so friends or family can view your itinerary without
-            editing access. You can revoke any link at any time.
+            Create a <strong>Read-Only</strong> link to show your schedule, or a{" "}
+            <strong>Group Trip Room</strong> link so friends can vote 👍/🤔/👎 on stops and log
+            split expenses directly.
           </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {[
+              {
+                perm: "EDIT" as const,
+                title: "Group Trip Room",
+                desc: "Friends can vote on stops & add shared expenses",
+              },
+              {
+                perm: "VIEW" as const,
+                title: "Read-Only Link",
+                desc: "Friends can only view itinerary, map & stays",
+              },
+            ].map((opt) => {
+              const selected = sharePermission === opt.perm;
+              return (
+                <button
+                  key={opt.perm}
+                  type="button"
+                  onClick={() => setSharePermission(opt.perm)}
+                  className={`p-3 rounded-2xl text-left border-2 transition-all cursor-pointer ${
+                    selected
+                      ? "border-[var(--m3-primary)] bg-[var(--m3-primary-container)]/35"
+                      : "border-[var(--m3-outline-variant)] bg-[var(--m3-surface-low)]"
+                  }`}
+                >
+                  <p className="text-sm font-bold">{opt.title}</p>
+                  <p className="text-xs text-[var(--m3-on-surface-variant)]">{opt.desc}</p>
+                </button>
+              );
+            })}
+          </div>
+
           <Button
             variant="contained"
             onClick={createShareLink}
             disabled={creatingShare}
             startIcon={<Share2 className="w-4 h-4" />}
           >
-            {creatingShare ? "Generating..." : "Create Share Link"}
+            {creatingShare
+              ? "Generating..."
+              : sharePermission === "EDIT"
+                ? "Create Group Trip Room Link"
+                : "Create Read-Only Share Link"}
           </Button>
 
           {trip.shares.length > 0 && (
@@ -607,7 +761,11 @@ export function TripDashboardClient({
                   <div className="truncate text-xs">
                     <p className="font-mono truncate">/share/{s.shareToken}</p>
                     <p className="text-[var(--m3-on-surface-variant)]">
-                      {s.isActive ? "Active · Read-only" : "Revoked"}
+                      {s.isActive
+                        ? s.permission === "EDIT"
+                          ? "Active · Group Room (Vote & Split)"
+                          : "Active · Read-only"
+                        : "Revoked"}
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
@@ -637,6 +795,22 @@ export function TripDashboardClient({
           <Button onClick={() => setShareOpen(false)}>Close</Button>
         </DialogActions>
       </Dialog>
+
+      <OfflinePocketModal
+        open={pocketOpen}
+        onClose={() => setPocketOpen(false)}
+        trip={trip}
+      />
+      <TripFlyoverModal
+        open={flyoverOpen}
+        onClose={() => setFlyoverOpen(false)}
+        trip={trip}
+      />
+      <VoyagerWrappedModal
+        open={wrappedOpen}
+        onClose={() => setWrappedOpen(false)}
+        trip={trip}
+      />
     </div>
   );
 }

@@ -45,6 +45,7 @@ import type { SerializedExpense, SerializedTrip, SerializedTripBudget } from "@/
 interface BudgetManagerProps {
   trip: SerializedTrip;
   readOnly?: boolean;
+  collaborativeToken?: string;
   onTripUpdated: (trip: SerializedTrip) => void;
 }
 
@@ -127,7 +128,12 @@ function buildBudgetChartData(
   }));
 }
 
-export function BudgetManager({ trip, readOnly = false, onTripUpdated }: BudgetManagerProps) {
+export function BudgetManager({
+  trip,
+  readOnly = false,
+  collaborativeToken,
+  onTripUpdated,
+}: BudgetManagerProps) {
   const { notify } = useNotification();
   const [displayCurrency, setDisplayCurrency] = useState(trip.currency);
   const [fxRate, setFxRate] = useState(1);
@@ -228,15 +234,23 @@ export function BudgetManager({ trip, readOnly = false, onTripUpdated }: BudgetM
   const addExpense = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await fetch(`/api/trips/${trip.id}/expenses`, {
+      const endpoint = collaborativeToken
+        ? `/api/share/${collaborativeToken}/expenses`
+        : `/api/trips/${trip.id}/expenses`;
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           category: expCat,
           description: expDesc,
           estimatedAmount: Number(expEst) || 0,
-          actualAmount: expAct.trim() ? Number(expAct) : null,
-          paidBy: expAct.trim() ? expPaidBy : null,
+          actualAmount: expAct.trim()
+            ? Number(expAct)
+            : collaborativeToken
+              ? Number(expEst) || 0
+              : null,
+          paidBy:
+            expAct.trim() || collaborativeToken ? expPaidBy : null,
           splitBetween: expSplitBetween.length > 0 ? expSplitBetween : groupMembers,
           currency: trip.currency,
           dayNumber: expDay ? Number(expDay) : null,
@@ -621,7 +635,7 @@ export function BudgetManager({ trip, readOnly = false, onTripUpdated }: BudgetM
                   </MenuItem>
                 ))}
               </TextField>
-              {!readOnly && (
+              {(!readOnly || Boolean(collaborativeToken)) && (
                 <Button
                   variant="contained"
                   size="small"

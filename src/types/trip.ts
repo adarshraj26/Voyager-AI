@@ -162,10 +162,13 @@ export interface SerializedTripShare {
   expiresAt: string | null;
 }
 
+export type VoteOption = "MUST_DO" | "MAYBE" | "SKIP";
+
 export interface TravelInfoBundle {
   summary?: string;
   bestLocalTips?: string[];
   rainyDayAlternatives?: string[];
+  activityVotes?: Record<string, Record<string, VoteOption>>;
   emergencyInfo?: {
     police: string;
     ambulance: string;

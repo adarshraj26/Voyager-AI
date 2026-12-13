@@ -11,6 +11,7 @@ import MenuItem from "@mui/material/MenuItem";
 import TextField from "@mui/material/TextField";
 import { INTEREST_OPTIONS } from "@/lib/validation/trip.schema";
 import { recommendDestinations } from "@/lib/utilities/destinations";
+import { CreatorTripStories } from "@/components/landing/TravelInspirationHubs";
 
 export function ExploreClient() {
   const [budgetLevel, setBudgetLevel] = useState<"LOW" | "MEDIUM" | "HIGH">("MEDIUM");
@@ -172,6 +173,8 @@ export function ExploreClient() {
           );
         })}
       </div>
+
+      <CreatorTripStories />
     </div>
   );
 }

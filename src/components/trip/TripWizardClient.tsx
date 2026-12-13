@@ -120,6 +120,8 @@ export function TripWizardClient() {
   const initialDest = searchParams.get("destination") || "";
   const initialTravelers = Math.max(1, Number(searchParams.get("travelers") || 2));
   const initialTier = (searchParams.get("budgetTier") as BudgetTierType) || "MEDIUM";
+  const initialVibe = searchParams.get("vibe") || "";
+  const vibeLower = initialVibe.toLowerCase();
 
   const [activeStep, setActiveStep] = useState(0);
 
@@ -180,13 +182,23 @@ export function TripWizardClient() {
     "Food and restaurants",
     "Historical places",
   ]);
-  const [pace, setPace] = useState<TravelPace>("Balanced");
-  const [transportPreference, setTransportPreference] = useState("Public transport");
-  const [foodPreference, setFoodPreference] = useState("No preference");
+  const [pace, setPace] = useState<TravelPace>(
+    vibeLower.includes("slow") || vibeLower.includes("relaxed") || vibeLower.includes("calm")
+      ? "Relaxed"
+      : "Balanced"
+  );
+  const [transportPreference, setTransportPreference] = useState(
+    vibeLower.includes("scooty") || vibeLower.includes("bike")
+      ? "Rental bike / Scooty"
+      : "Public transport"
+  );
+  const [foodPreference, setFoodPreference] = useState(
+    vibeLower.includes("vegetarian") ? "Vegetarian" : "No preference"
+  );
   const [accommodationPreference, setAccommodationPreference] = useState("");
   const [accessibilityRequirements, setAccessibilityRequirements] = useState("");
   const [placesToAvoid, setPlacesToAvoid] = useState("");
-  const [specialRequests, setSpecialRequests] = useState("");
+  const [specialRequests, setSpecialRequests] = useState(initialVibe);
 
   // Generation state
   const [generating, setGenerating] = useState(false);

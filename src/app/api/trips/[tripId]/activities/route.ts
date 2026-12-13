@@ -22,6 +22,15 @@ const addActivitySchema = z.object({
   transportMode: z.string().max(60).default("Walk"),
   description: z.string().min(2).max(600),
   notes: z.string().max(400).optional(),
+  latitude: z.number().finite().optional(),
+  longitude: z.number().finite().optional(),
+  googleMapsUrl: z.string().url().max(500).optional(),
+  openingHours: z.string().max(300).optional(),
+  hoursVerified: z.boolean().optional(),
+  recommendationReason: z.string().max(400).optional(),
+  sourceStatus: z
+    .enum(["VERIFIED_PLACE", "UNVERIFIED_ESTIMATE", "USER_ADDED"])
+    .optional(),
 });
 
 const patchActivitySchema = z.object({
@@ -135,11 +144,17 @@ export async function POST(
         transportMode: parsed.data.transportMode,
         description: parsed.data.description,
         notes: parsed.data.notes ?? null,
-        hoursVerified: false,
-        sourceStatus: "USER_ADDED",
-        googleMapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-          parsed.data.placeName
-        )}`,
+        latitude: parsed.data.latitude ?? null,
+        longitude: parsed.data.longitude ?? null,
+        openingHours: parsed.data.openingHours ?? null,
+        hoursVerified: parsed.data.hoursVerified ?? false,
+        recommendationReason: parsed.data.recommendationReason ?? null,
+        sourceStatus: parsed.data.sourceStatus ?? "USER_ADDED",
+        googleMapsUrl:
+          parsed.data.googleMapsUrl ??
+          `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+            parsed.data.placeName
+          )}`,
         sequence: maxSeq + 1,
       },
     });

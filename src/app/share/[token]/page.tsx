@@ -15,7 +15,13 @@ async function SharedTripLoader({ params }: { params: Promise<{ token: string }>
   if (!shared) {
     notFound();
   }
-  return <TripDashboardClient initialTrip={shared.trip} readOnly />;
+  return (
+    <TripDashboardClient
+      initialTrip={shared.trip}
+      readOnly
+      collaborativeToken={shared.permission === "EDIT" ? token : undefined}
+    />
+  );
 }
 
 export default function SharedTripPage({

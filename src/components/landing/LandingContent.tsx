@@ -47,6 +47,10 @@ import {
   TrackingSunBuddy,
   TravelPostcardFolder,
 } from "@/components/landing/PlayfulMotifs";
+import {
+  CreatorTripStories,
+  SpatialTripShowcase,
+} from "@/components/landing/TravelInspirationHubs";
 
 const HOW_IT_WORKS = [
   {
@@ -205,9 +209,34 @@ function getNightCount(startIso: string, endIso: string): number {
   return Number.isFinite(diff) && diff > 0 ? diff : 1;
 }
 
+const VIBE_PRESETS = [
+  {
+    label: "2N South + 2N North Goa Scooty",
+    dest: "Goa, India",
+    prompt: "2 nights South Goa calm beaches then 2 nights North Goa cafés by rental scooty",
+  },
+  {
+    label: "5D Jaipur Heritage & Food",
+    dest: "Jaipur, India",
+    prompt: "Heritage forts, Johari Bazaar street food & relaxed palace cafés in Jaipur",
+  },
+  {
+    label: "Budget Rishikesh Ganga Soul",
+    dest: "Rishikesh, India",
+    prompt: "Budget riverside cafés, evening Ganga Aarti, Beatles Ashram & rafting",
+  },
+  {
+    label: "Relaxed Munnar Tea & Mist",
+    dest: "Munnar, Kerala, India",
+    prompt: "Slow nature trail, tea estate morning walks & vegetarian Kerala sadya",
+  },
+];
+
 export function LandingContent() {
   const router = useRouter();
+  const [searchMode, setSearchMode] = useState<"planner" | "vibe">("planner");
   const [destination, setDestination] = useState("Jaipur, India");
+  const [vibePrompt, setVibePrompt] = useState("");
   const [startDate, setStartDate] = useState("2027-01-10");
   const [endDate, setEndDate] = useState("2027-01-14");
   const [travelers, setTravelers] = useState(2);
@@ -224,12 +253,25 @@ export function LandingContent() {
 
   const handlePlanSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    let targetDestination = destination.trim() || "Jaipur, India";
+    if (searchMode === "vibe" && vibePrompt.trim()) {
+      const lower = vibePrompt.toLowerCase();
+      const matched = CURATED_DESTINATIONS.find((d) =>
+        lower.includes(d.name.split(",")[0].toLowerCase())
+      );
+      if (matched) {
+        targetDestination = `${matched.name}, ${matched.country}`;
+      }
+    }
     const params = new URLSearchParams({
-      destination: destination.trim() || "Jaipur, India",
+      destination: targetDestination,
       startDate,
       endDate,
       travelers: String(travelers),
     });
+    if (searchMode === "vibe" && vibePrompt.trim()) {
+      params.set("vibe", vibePrompt.trim());
+    }
     router.push(`/trips/new?${params.toString()}`);
   };
 
@@ -267,113 +309,171 @@ export function LandingContent() {
               attractions, real travel routes, and interactive maps.
             </p>
 
-            {/* Quick Start Search Console — Expressive Bento Card */}
+            {/* Quick Start Search Console — Dual Mode (Atlas Vibe + Bento Planner) */}
             <div className="relative rounded-[30px] p-[1.5px] bg-gradient-to-br from-[var(--m3-primary)]/45 via-[var(--m3-secondary)]/25 to-[var(--m3-tertiary)]/35 shadow-[0_20px_50px_-16px_rgba(0,106,96,0.28)]">
               <div className="rounded-[28.5px] bg-[var(--m3-surface-low)]/95 backdrop-blur-xl p-4 sm:p-5 space-y-4">
-                {/* Quick Destination Chips */}
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[var(--m3-primary)] mr-1">
-                    <Sparkles className="w-3 h-3" /> Trending:
-                  </span>
-                  {QUICK_PICKS.map((place) => {
-                    const active = destination.toLowerCase() === place.toLowerCase();
-                    const shortLabel = place.replace(", India", "");
-                    return (
-                      <motion.button
-                        key={place}
-                        type="button"
-                        whileHover={{ y: -1 }}
-                        whileTap={{ scale: 0.96 }}
-                        onClick={() => setDestination(place)}
-                        className={`px-2.5 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer border ${
-                          active
-                            ? "bg-[var(--m3-primary)] text-[var(--m3-on-primary)] border-[var(--m3-primary)] shadow-xs"
-                            : "bg-[var(--m3-surface-container)] text-[var(--m3-on-surface-variant)] border-[var(--m3-outline-variant)] hover:border-[var(--m3-primary)] hover:text-[var(--m3-on-surface)]"
-                        }`}
-                      >
-                        {shortLabel}
-                      </motion.button>
-                    );
-                  })}
+                {/* Mode Toggle + Quick Destination Chips */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex p-1 rounded-full bg-[var(--m3-surface-container)] border border-[var(--m3-outline-variant)]">
+                    <button
+                      type="button"
+                      onClick={() => setSearchMode("planner")}
+                      className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                        searchMode === "planner"
+                          ? "bg-[var(--m3-primary)] text-[var(--m3-on-primary)] shadow-xs"
+                          : "text-[var(--m3-on-surface-variant)] hover:text-[var(--m3-on-surface)]"
+                      }`}
+                    >
+                      Quick Planner
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSearchMode("vibe")}
+                      className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                        searchMode === "vibe"
+                          ? "bg-[var(--m3-primary)] text-[var(--m3-on-primary)] shadow-xs"
+                          : "text-[var(--m3-on-surface-variant)] hover:text-[var(--m3-on-surface)]"
+                      }`}
+                    >
+                      <Sparkles className="w-3 h-3" /> Describe Your Vibe
+                    </button>
+                  </div>
+
+                  {searchMode === "planner" && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {QUICK_PICKS.slice(0, 4).map((place) => {
+                        const active = destination.toLowerCase() === place.toLowerCase();
+                        const shortLabel = place.replace(", India", "");
+                        return (
+                          <motion.button
+                            key={place}
+                            type="button"
+                            whileHover={{ y: -1 }}
+                            whileTap={{ scale: 0.96 }}
+                            onClick={() => setDestination(place)}
+                            className={`px-2.5 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer border ${
+                              active
+                                ? "bg-[var(--m3-primary-container)] text-[var(--m3-on-primary-container)] border-[var(--m3-primary)]"
+                                : "bg-[var(--m3-surface-container)] text-[var(--m3-on-surface-variant)] border-[var(--m3-outline-variant)] hover:border-[var(--m3-primary)]"
+                            }`}
+                          >
+                            {shortLabel}
+                          </motion.button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
                 <form onSubmit={handlePlanSubmit} className="space-y-3.5">
-                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                    {/* Destination Bento Tile */}
-                    <label className="sm:col-span-5 group rounded-2xl bg-[var(--m3-surface-container)] hover:bg-[var(--m3-surface-high)] border border-[var(--m3-outline-variant)] focus-within:border-[var(--m3-primary)] focus-within:ring-2 focus-within:ring-[var(--m3-primary)]/20 px-3.5 py-2.5 flex items-center gap-3 transition-all cursor-text">
-                      <span className="w-9 h-9 rounded-xl bg-[var(--m3-primary-container)] text-[var(--m3-on-primary-container)] flex items-center justify-center shrink-0">
-                        <MapPin className="w-4 h-4" />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--m3-primary)]">
-                          Where to?
+                  {searchMode === "vibe" ? (
+                    <div className="space-y-2.5">
+                      <label className="block rounded-2xl bg-[var(--m3-surface-container)] border border-[var(--m3-outline-variant)] focus-within:border-[var(--m3-primary)] focus-within:ring-2 focus-within:ring-[var(--m3-primary)]/20 p-3.5 transition-all">
+                        <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--m3-primary)] mb-1">
+                          Start with a feeling · Atlas-style AI prompt
                         </span>
-                        <input
-                          type="text"
-                          value={destination}
-                          onChange={(e) => setDestination(e.target.value)}
-                          placeholder="Jaipur, Goa, Manali..."
-                          aria-label="Destination"
-                          className="w-full bg-transparent text-sm font-semibold text-[var(--m3-on-surface)] placeholder:text-[var(--m3-on-surface-variant)]/60 focus:outline-none truncate"
+                        <textarea
+                          rows={2}
+                          value={vibePrompt}
+                          onChange={(e) => setVibePrompt(e.target.value)}
+                          placeholder='e.g. "4 days in Goa: 2N South Goa quiet beaches + 2N North Goa cafés by rental scooty"'
+                          className="w-full resize-none bg-transparent text-sm font-medium text-[var(--m3-on-surface)] placeholder:text-[var(--m3-on-surface-variant)]/65 focus:outline-none"
                         />
-                      </div>
-                    </label>
-
-                    {/* Dates Bento Tile */}
-                    <motion.button
-                      type="button"
-                      whileHover={{ y: -1 }}
-                      whileTap={{ scale: 0.99 }}
-                      onClick={() => setCalendarOpen(true)}
-                      className="sm:col-span-4 rounded-2xl bg-[var(--m3-surface-container)] hover:bg-[var(--m3-surface-high)] border border-[var(--m3-outline-variant)] hover:border-[var(--m3-primary)] px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition-all cursor-pointer"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="w-9 h-9 rounded-xl bg-[var(--m3-secondary-container)] text-[var(--m3-secondary)] flex items-center justify-center shrink-0">
-                          <Calendar className="w-4 h-4" />
-                        </span>
-                        <div className="min-w-0">
-                          <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--m3-secondary)]">
-                            Dates · {getNightCount(startDate, endDate)}N
-                          </span>
-                          <span className="block text-sm font-semibold text-[var(--m3-on-surface)] truncate">
-                            {formatShortDate(startDate)} – {formatShortDate(endDate)}
-                          </span>
-                        </div>
-                      </div>
-                    </motion.button>
-
-                    {/* Travellers Interactive Stepper Tile */}
-                    <div className="sm:col-span-3 rounded-2xl bg-[var(--m3-surface-container)] border border-[var(--m3-outline-variant)] px-3.5 py-2.5 flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--m3-tertiary)]">
-                          Travellers
-                        </span>
-                        <span className="block text-sm font-semibold text-[var(--m3-on-surface)] whitespace-nowrap">
-                          {travelers} {travelers === 1 ? "Person" : "People"}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => setTravelers((prev) => Math.max(1, prev - 1))}
-                          disabled={travelers <= 1}
-                          aria-label="Decrease travellers"
-                          className="w-7 h-7 rounded-full bg-[var(--m3-surface-lowest)] border border-[var(--m3-outline-variant)] hover:border-[var(--m3-primary)] disabled:opacity-40 flex items-center justify-center text-[var(--m3-on-surface)] transition-colors cursor-pointer"
-                        >
-                          <Minus className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setTravelers((prev) => Math.min(12, prev + 1))}
-                          disabled={travelers >= 12}
-                          aria-label="Increase travellers"
-                          className="w-7 h-7 rounded-full bg-[var(--m3-surface-lowest)] border border-[var(--m3-outline-variant)] hover:border-[var(--m3-primary)] disabled:opacity-40 flex items-center justify-center text-[var(--m3-on-surface)] transition-colors cursor-pointer"
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                        </button>
+                      </label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {VIBE_PRESETS.map((preset) => (
+                          <button
+                            key={preset.label}
+                            type="button"
+                            onClick={() => {
+                              setDestination(preset.dest);
+                              setVibePrompt(preset.prompt);
+                            }}
+                            className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[var(--m3-surface-container)] hover:bg-[var(--m3-primary-container)] hover:text-[var(--m3-on-primary-container)] border border-[var(--m3-outline-variant)] transition-colors cursor-pointer"
+                          >
+                            {preset.label}
+                          </button>
+                        ))}
                       </div>
                     </div>
-                  </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                      {/* Destination Bento Tile */}
+                      <label className="sm:col-span-5 group rounded-2xl bg-[var(--m3-surface-container)] hover:bg-[var(--m3-surface-high)] border border-[var(--m3-outline-variant)] focus-within:border-[var(--m3-primary)] focus-within:ring-2 focus-within:ring-[var(--m3-primary)]/20 px-3.5 py-2.5 flex items-center gap-3 transition-all cursor-text">
+                        <span className="w-9 h-9 rounded-xl bg-[var(--m3-primary-container)] text-[var(--m3-on-primary-container)] flex items-center justify-center shrink-0">
+                          <MapPin className="w-4 h-4" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--m3-primary)]">
+                            Where to?
+                          </span>
+                          <input
+                            type="text"
+                            value={destination}
+                            onChange={(e) => setDestination(e.target.value)}
+                            placeholder="Jaipur, Goa, Manali..."
+                            aria-label="Destination"
+                            className="w-full bg-transparent text-sm font-semibold text-[var(--m3-on-surface)] placeholder:text-[var(--m3-on-surface-variant)]/60 focus:outline-none truncate"
+                          />
+                        </div>
+                      </label>
+
+                      {/* Dates Bento Tile */}
+                      <motion.button
+                        type="button"
+                        whileHover={{ y: -1 }}
+                        whileTap={{ scale: 0.99 }}
+                        onClick={() => setCalendarOpen(true)}
+                        className="sm:col-span-4 rounded-2xl bg-[var(--m3-surface-container)] hover:bg-[var(--m3-surface-high)] border border-[var(--m3-outline-variant)] hover:border-[var(--m3-primary)] px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition-all cursor-pointer"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="w-9 h-9 rounded-xl bg-[var(--m3-secondary-container)] text-[var(--m3-secondary)] flex items-center justify-center shrink-0">
+                            <Calendar className="w-4 h-4" />
+                          </span>
+                          <div className="min-w-0">
+                            <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--m3-secondary)]">
+                              Dates · {getNightCount(startDate, endDate)}N
+                            </span>
+                            <span className="block text-sm font-semibold text-[var(--m3-on-surface)] truncate">
+                              {formatShortDate(startDate)} – {formatShortDate(endDate)}
+                            </span>
+                          </div>
+                        </div>
+                      </motion.button>
+
+                      {/* Travellers Interactive Stepper Tile */}
+                      <div className="sm:col-span-3 rounded-2xl bg-[var(--m3-surface-container)] border border-[var(--m3-outline-variant)] px-3.5 py-2.5 flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--m3-tertiary)]">
+                            Travellers
+                          </span>
+                          <span className="block text-sm font-semibold text-[var(--m3-on-surface)] whitespace-nowrap">
+                            {travelers} {travelers === 1 ? "Person" : "People"}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => setTravelers((prev) => Math.max(1, prev - 1))}
+                            disabled={travelers <= 1}
+                            aria-label="Decrease travellers"
+                            className="w-7 h-7 rounded-full bg-[var(--m3-surface-lowest)] border border-[var(--m3-outline-variant)] hover:border-[var(--m3-primary)] disabled:opacity-40 flex items-center justify-center text-[var(--m3-on-surface)] transition-colors cursor-pointer"
+                          >
+                            <Minus className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setTravelers((prev) => Math.min(12, prev + 1))}
+                            disabled={travelers >= 12}
+                            aria-label="Increase travellers"
+                            className="w-7 h-7 rounded-full bg-[var(--m3-surface-lowest)] border border-[var(--m3-outline-variant)] hover:border-[var(--m3-primary)] disabled:opacity-40 flex items-center justify-center text-[var(--m3-on-surface)] transition-colors cursor-pointer"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Action Footer Row */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
@@ -654,6 +754,10 @@ export function LandingContent() {
           </div>
         </div>
       </section>
+
+      {/* 2B. MINDTRIP-STYLE SPATIAL HUB + ALIKE CREATOR BLUEPRINTS */}
+      <SpatialTripShowcase />
+      <CreatorTripStories />
 
       {/* 3. WHY PLAN WITH AI */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 py-16 lg:py-20 w-full">
