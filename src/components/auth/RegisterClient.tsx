@@ -9,6 +9,7 @@ import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
 import Divider from "@mui/material/Divider";
 import TextField from "@mui/material/TextField";
+import { ScribbleText } from "@/components/ui/EditorialScribbles";
 
 export function RegisterClient({ googleEnabled }: { googleEnabled: boolean }) {
   const router = useRouter();
@@ -81,7 +82,11 @@ export function RegisterClient({ googleEnabled }: { googleEnabled: boolean }) {
               <Sparkles className="w-3.5 h-3.5" /> Start Planning Smarter
             </p>
             <h2 className="text-2xl sm:text-3xl font-bold leading-tight">
-              Three budget tiers, verified routes & one-tap group trip rooms.
+              Three budget tiers,{" "}
+              <ScribbleText variant="wavy" font="cursive" color="text-[#FFDCBA]" strokeColor="#6ED8C8">
+                verified routes
+              </ScribbleText>{" "}
+              &amp; <span className="font-editorial-serif italic font-semibold">one-tap</span> group trip rooms.
             </h2>
           </div>
 

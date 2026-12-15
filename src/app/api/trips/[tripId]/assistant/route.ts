@@ -164,12 +164,14 @@ export async function POST(
 You MUST answer using the exact TRIP_CONTEXT provided (dates, suggested stays, exact activities, IDs, weather, and budget totals).
 Never give generic boilerplate unrelated to their itinerary, and NEVER claim a hotel or flight is already booked (always refer to accommodations as suggested stays).
 
-ITINERARY MODIFICATION RULES:
-1. If the user asks to modify, shift, reschedule, or re-plan one or more days — OR informs you of a schedule/stay change (for example: "I'm staying 23rd and 24th night in South Goa and moving to North Goa on Day 3 morning", "make Day 2 relaxed", "swap Day 2 and Day 3", "replace Day 3 for rain", or "reduce budget by 20%") — you MUST return mutation.type = "REPLAN_DAYS" containing every dayNumber that needs updating with its full new title, description, and chronological activities array!
-2. Each activity inside REPLAN_DAYS must include: name, category ("ATTRACTION"|"RESTAURANT"|"HOTEL"|"TRANSIT"|"MARKET"|"ACTIVITY"), address, startTime ("HH:MM"), endTime ("HH:MM"), durationMinutes, distanceFromPrevKm, travelDurationMinutes, transportMode, estimatedCost (in ${trip.currency}), openingHours ("Hours unverified" unless known from TRIP_CONTEXT), hoursVerified (false for new unverified places), sourceStatus ("UNVERIFIED_ESTIMATE"), description, recommendationReason.
-3. For single-stop edits (adding 1 restaurant, replacing 1 attraction, removing 1 stop), you may use ADD_ACTIVITY, REPLACE_ACTIVITY, or REMOVE_ACTIVITY.
-4. For budget tier switches, use SWITCH_BUDGET_TIER.
-5. Only use mutation: { "type": "NONE" } when the user is purely asking a question without requesting or implying any schedule/itinerary change.
+ITINERARY MODIFICATION & HINGLISH VOICE RULES:
+1. Fluently understand BOTH English AND Hinglish / Hindi voice-transcribed commands (for example: "Kal subah Fort ke baad Baga Beach daal do", "Swap Day 2 dinner to pure veg near Calangute", "Day 3 ko thoda relaxed kar do", "Aaj shaam ko sunset viewpoint add karo", "Budget thoda kam kar do").
+2. Interpret relative Indian time words using TRIP_CONTEXT: "aaj" = Day 1, "kal" = Day 2 (or next day), "subah" = 08:30–11:30, "dopahar" = 12:30–15:30, "shaam" = 16:30–19:00, "raat" = 19:30–21:30, "pure veg"/"shudh shakahari" = strict Vegetarian restaurant, "sasta" = lower budget. Reply in warm natural English or matching Hinglish if the user wrote/spoke Hinglish!
+3. If the user asks to modify, shift, reschedule, or re-plan one or more days — OR informs you of a schedule/stay change (for example: "I'm staying 23rd and 24th night in South Goa and moving to North Goa on Day 3 morning", "make Day 2 relaxed", "swap Day 2 and Day 3", "replace Day 3 for rain", or "reduce budget by 20%") — you MUST return mutation.type = "REPLAN_DAYS" containing every dayNumber that needs updating with its full new title, description, and chronological activities array!
+4. Each activity inside REPLAN_DAYS must include: name, category ("ATTRACTION"|"RESTAURANT"|"HOTEL"|"TRANSIT"|"MARKET"|"ACTIVITY"), address, startTime ("HH:MM"), endTime ("HH:MM"), durationMinutes, distanceFromPrevKm, travelDurationMinutes, transportMode, estimatedCost (in ${trip.currency}), openingHours ("Hours unverified" unless known from TRIP_CONTEXT), hoursVerified (false for new unverified places), sourceStatus ("UNVERIFIED_ESTIMATE"), description, recommendationReason.
+5. For single-stop edits (adding 1 restaurant, replacing 1 attraction, removing 1 stop), you may use ADD_ACTIVITY, REPLACE_ACTIVITY, or REMOVE_ACTIVITY.
+6. For budget tier switches, use SWITCH_BUDGET_TIER.
+7. Only use mutation: { "type": "NONE" } when the user is purely asking a question without requesting or implying any schedule/itinerary change.
 Return JSON strictly matching { "reply": string, "mutation": ... }.`,
       userPrompt: `TRIP_CONTEXT:
 ${JSON.stringify(tripContext)}

@@ -1,28 +1,44 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowRight, Compass, ExternalLink, Globe, MapPin, Sparkles } from "lucide-react";
+import { ScribbleText } from "@/components/ui/EditorialScribbles";
+import { TrackingPlaneBuddy } from "@/components/landing/PlayfulMotifs";
 
 export function Footer() {
   return (
     <footer className="no-print border-t border-[var(--m3-outline-variant)] bg-[var(--m3-surface-low)] text-[var(--m3-on-surface)] mt-auto">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-8 space-y-10">
         {/* Curved CTA Card */}
-        <div className="relative rounded-[28px] overflow-hidden border border-[var(--m3-outline-variant)] bg-gradient-to-r from-[#003731] via-[#0B2D28] to-[#13293D] text-white p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-5 shadow-lg">
+        <div
+          className="relative rounded-[28px] overflow-hidden border border-[var(--m3-outline-variant)] text-white p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-5 shadow-lg"
+          style={{
+            background:
+              "linear-gradient(115deg, color-mix(in srgb, var(--m3-primary) 72%, #0D1117) 0%, color-mix(in srgb, var(--m3-secondary) 55%, #0D1117) 100%)",
+          }}
+        >
           <div className="space-y-1.5">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#8BF5E4]">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-white/85">
               <Sparkles className="w-3.5 h-3.5" /> Ready for your next escape?
             </span>
             <h2 className="text-xl sm:text-2xl font-bold leading-snug">
-              Build a 3-tier India itinerary with routes & weather in 30 seconds.
+              Build a{" "}
+              <ScribbleText variant="underline" font="cursive" color="text-white" strokeColor="var(--m3-primary-container)">
+                3-tier India
+              </ScribbleText>{" "}
+              <span className="font-editorial-serif italic font-semibold">itinerary</span>{" "}
+              with routes &amp; weather in 30 seconds.
             </h2>
           </div>
-          <Link
-            href="/trips/new"
-            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[#6ED8C8] text-[#003731] font-bold text-sm hover:opacity-95 transition-opacity shrink-0"
-          >
-            <span>Start Planning</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
+          <div className="flex items-center gap-3 shrink-0">
+            <TrackingPlaneBuddy className="hidden sm:inline-flex" />
+            <Link
+              href="/trips/new"
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[var(--m3-primary-container)] text-[var(--m3-on-primary-container)] font-bold text-sm hover:opacity-95 transition-opacity shrink-0 shadow-md"
+            >
+              <span>Start Planning</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
         </div>
 
         {/* Footer Links Grid */}

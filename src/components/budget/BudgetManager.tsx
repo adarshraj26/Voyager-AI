@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -14,7 +14,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Check, ChevronDown, Plus, RefreshCw, Trash2, Users, Wallet } from "lucide-react";
+import { Camera, Check, ChevronDown, Loader2, Plus, RefreshCw, Sparkles, Trash2, Users, Wallet } from "lucide-react";
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
@@ -146,6 +146,9 @@ export function BudgetManager({
   // Add Expense Dialog & Inline Split Popover
   const groupMembers = getDefaultParticipants(trip.participants, trip.travelers);
   const [addOpen, setAddOpen] = useState(false);
+  const receiptInputRef = useRef<HTMLInputElement | null>(null);
+  const [scanningReceipt, setScanningReceipt] = useState(false);
+  const [scanSummary, setScanSummary] = useState<string | null>(null);
   const [splitAnchorEl, setSplitAnchorEl] = useState<HTMLElement | null>(null);
   const [splitTargetExpenseId, setSplitTargetExpenseId] = useState<string | null>(null);
   const [expCat, setExpCat] = useState<SerializedExpense["category"]>("FOOD");
@@ -266,9 +269,75 @@ export function BudgetManager({
       setExpDesc("");
       setExpEst("0");
       setExpAct("");
+      setScanSummary(null);
       notify("Expense recorded", "success");
     } catch {
       notify("Network error adding expense", "error");
+    }
+  };
+
+  const compressReceiptToDataUrl = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Could not read receipt file"));
+      reader.onload = () => {
+        const rawUrl = String(reader.result ?? "");
+        const img = new Image();
+        img.onerror = () => resolve(rawUrl);
+        img.onload = () => {
+          const maxDim = 1400;
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            resolve(rawUrl);
+            return;
+          }
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL("image/jpeg", 0.84));
+        };
+        img.src = rawUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+
+  const handleReceiptSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setScanningReceipt(true);
+    setScanSummary(null);
+    try {
+      const imageDataUrl = await compressReceiptToDataUrl(file);
+      const res = await fetch(`/api/trips/${trip.id}/scan-receipt`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imageDataUrl }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.scan) {
+        notify(data.error ?? "Could not extract bill details", "error");
+        return;
+      }
+      setExpCat(data.scan.category);
+      setExpDesc(data.scan.description || data.scan.merchant || "Scanned Receipt");
+      const amtStr = String(data.scan.amount ?? 0);
+      setExpAct(amtStr);
+      setExpEst(amtStr);
+      setScanSummary(
+        `Scanned "${data.scan.merchant}" (${data.scan.confidence} confidence)${data.scan.notes ? ` · ${data.scan.notes}` : ""}`
+      );
+      setAddOpen(true);
+      notify("Receipt scanned! Review split & save.", "success");
+    } catch {
+      notify("Failed to scan receipt image", "error");
+    } finally {
+      setScanningReceipt(false);
     }
   };
 
@@ -636,17 +705,65 @@ export function BudgetManager({
                 ))}
               </TextField>
               {(!readOnly || Boolean(collaborativeToken)) && (
-                <Button
-                  variant="contained"
-                  size="small"
-                  startIcon={<Plus className="w-4 h-4" />}
-                  onClick={() => setAddOpen(true)}
-                >
-                  Add Expense
-                </Button>
+                <>
+                  {!readOnly && (
+                    <>
+                      <input
+                        ref={receiptInputRef}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={handleReceiptSelected}
+                      />
+                      <Button
+                        variant="outlined"
+                        size="small"
+                        disabled={scanningReceipt}
+                        startIcon={
+                          scanningReceipt ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <Camera className="w-4 h-4" />
+                          )
+                        }
+                        onClick={() => receiptInputRef.current?.click()}
+                      >
+                        {scanningReceipt ? "Scanning Bill..." : "Scan Receipt"}
+                      </Button>
+                    </>
+                  )}
+                  <Button
+                    variant="contained"
+                    size="small"
+                    startIcon={<Plus className="w-4 h-4" />}
+                    onClick={() => {
+                      setScanSummary(null);
+                      setAddOpen(true);
+                    }}
+                  >
+                    Add Expense
+                  </Button>
+                </>
               )}
             </div>
           </div>
+
+          {scanningReceipt && (
+            <div className="relative overflow-hidden rounded-2xl p-4 border border-[var(--m3-primary)]/50 bg-[var(--m3-primary-container)]/25 flex items-center gap-3.5">
+              <div className="relative w-10 h-12 rounded-xl border border-[var(--m3-primary)] bg-[var(--m3-surface-lowest)] flex items-center justify-center overflow-hidden shrink-0">
+                <Camera className="w-4 h-4 text-[var(--m3-primary)]" />
+                <span className="animate-voyager-laser absolute inset-x-0 h-0.5 bg-[var(--m3-primary)] shadow-[0_0_8px_var(--m3-primary)]" />
+              </div>
+              <div className="space-y-0.5">
+                <p className="text-xs font-bold text-[var(--m3-primary)] flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5" /> Gemini Vision Receipt Scanner
+                </p>
+                <p className="text-xs text-[var(--m3-on-surface-variant)]">
+                  Reading merchant name, currency & total paid from your bill...
+                </p>
+              </div>
+            </div>
+          )}
 
           <div className="overflow-x-auto">
             <Table size="small" sx={{ minWidth: 820 }}>
@@ -809,6 +926,27 @@ export function BudgetManager({
         <form onSubmit={addExpense}>
           <DialogTitle>Add Custom Expense</DialogTitle>
           <DialogContent className="space-y-4 pt-2">
+            {!readOnly && (
+              <div className="rounded-2xl p-3 border border-dashed border-[var(--m3-primary)]/50 bg-[var(--m3-primary-container)]/20 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-[var(--m3-primary)] flex items-center gap-1">
+                    <Sparkles className="w-3.5 h-3.5" /> Gemini Receipt Vision
+                  </p>
+                  <p className="text-[11px] text-[var(--m3-on-surface-variant)] truncate">
+                    {scanSummary ?? "Upload a bill/fuel/hotel photo to auto-fill."}
+                  </p>
+                </div>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  disabled={scanningReceipt}
+                  onClick={() => receiptInputRef.current?.click()}
+                  className="shrink-0"
+                >
+                  {scanningReceipt ? "Reading..." : "Scan"}
+                </Button>
+              </div>
+            )}
             <TextField
               select
               fullWidth
@@ -923,7 +1061,7 @@ export function BudgetManager({
           paper: {
             sx: {
               p: 2,
-              borderRadius: 4,
+              borderRadius: "20px",
               minWidth: 240,
               maxWidth: 300,
               backgroundColor: "var(--m3-surface-high)",

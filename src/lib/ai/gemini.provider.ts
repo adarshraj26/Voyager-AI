@@ -1,6 +1,6 @@
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, type ContentListUnion } from "@google/genai";
 import { getGeminiModelName } from "@/config/env";
-import type { AIChatMessage, AIJsonGenerationOptions, AIProvider } from "./provider";
+import type { AIChatMessage, AIImageInput, AIJsonGenerationOptions, AIProvider } from "./provider";
 
 function extractJsonString(raw: string): string {
   const trimmed = raw.trim();
@@ -48,9 +48,29 @@ export class GeminiAIProvider implements AIProvider {
     return new GoogleGenAI({ apiKey: this.apiKey });
   }
 
+  private buildContents(prompt: string, images?: AIImageInput[]): ContentListUnion {
+    if (!images || images.length === 0) {
+      return prompt;
+    }
+    return [
+      {
+        role: "user",
+        parts: [
+          { text: prompt },
+          ...images.map((img) => ({
+            inlineData: {
+              mimeType: img.mimeType,
+              data: img.dataBase64,
+            },
+          })),
+        ],
+      },
+    ];
+  }
+
   private async generateWithFallback(
     client: GoogleGenAI,
-    contents: string,
+    contents: ContentListUnion,
     config: {
       systemInstruction: string;
       responseMimeType?: string;
@@ -86,11 +106,15 @@ export class GeminiAIProvider implements AIProvider {
     let promptToSend = options.userPrompt;
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
-      const response = await this.generateWithFallback(client, promptToSend, {
-        systemInstruction: options.systemPrompt,
-        responseMimeType: "application/json",
-        temperature: options.temperature ?? 0.3,
-      });
+      const response = await this.generateWithFallback(
+        client,
+        this.buildContents(promptToSend, options.images),
+        {
+          systemInstruction: options.systemPrompt,
+          responseMimeType: "application/json",
+          temperature: options.temperature ?? 0.3,
+        }
+      );
 
       const rawText = response.text ?? "";
       try {

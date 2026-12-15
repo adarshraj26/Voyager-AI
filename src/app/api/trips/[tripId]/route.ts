@@ -13,6 +13,7 @@ const patchTripSchema = z.object({
   currency: z.string().min(3).max(5).optional(),
   isPublic: z.boolean().optional(),
   participants: z.array(z.string().min(1).max(60)).min(1).max(20).optional(),
+  upiIds: z.record(z.string().min(1).max(60), z.string().max(100)).optional(),
   documentChecklist: z
     .array(
       z.object({
@@ -101,7 +102,13 @@ export async function PATCH(
       parsed.data.customBudget === undefined &&
       parsed.data.currency === undefined &&
       parsed.data.isPublic === undefined &&
-      parsed.data.participants === undefined;
+      parsed.data.participants === undefined &&
+      parsed.data.upiIds === undefined;
+
+    const existingTravelInfo =
+      existing.travelInfo && typeof existing.travelInfo === "object"
+        ? (existing.travelInfo as Record<string, unknown>)
+        : {};
 
     await prisma.$transaction(async (tx) => {
       await tx.trip.update({
@@ -119,6 +126,14 @@ export async function PATCH(
           ...(parsed.data.participants !== undefined
             ? {
                 participants: parsed.data.participants as unknown as Prisma.InputJsonValue,
+              }
+            : {}),
+          ...(parsed.data.upiIds !== undefined
+            ? {
+                travelInfo: {
+                  ...existingTravelInfo,
+                  upiIds: parsed.data.upiIds,
+                } as unknown as Prisma.InputJsonValue,
               }
             : {}),
           ...(parsed.data.documentChecklist !== undefined

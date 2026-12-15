@@ -10,9 +10,10 @@ import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Chip from "@mui/material/Chip";
 import MenuItem from "@mui/material/MenuItem";
-import Skeleton from "@mui/material/Skeleton";
 import TextField from "@mui/material/TextField";
 import { useNotification } from "@/components/ui/NotificationProvider";
+import { VoyagerRouteLoader } from "@/components/ui/VoyagerLoaders";
+import { ScribbleText } from "@/components/ui/EditorialScribbles";
 import {
   CURRENCIES,
   FOOD_PREFERENCES,
@@ -131,12 +132,7 @@ export function ProfileClient() {
   };
 
   if (loading) {
-    return (
-      <div className="max-w-3xl mx-auto space-y-4">
-        <Skeleton variant="rounded" height={120} />
-        <Skeleton variant="rounded" height={320} />
-      </div>
-    );
+    return <VoyagerRouteLoader variant="passport" />;
   }
 
   if (error || !profile) {
@@ -174,8 +170,13 @@ export function ProfileClient() {
               <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 text-[#8BF5E4] text-[10px] font-bold uppercase tracking-widest">
                 <Compass className="w-3 h-3" /> Digital Traveler Passport
               </div>
-              <h1 className="text-2xl sm:text-3xl font-bold truncate">
-                {name || "Voyager Explorer"}
+              <h1 className="text-2xl sm:text-3xl font-bold truncate leading-snug">
+                <span className="font-editorial-serif italic font-semibold">
+                  {name || "Voyager"}
+                </span>{" "}
+                <ScribbleText variant="underline" font="cursive" color="text-[#8BF5E4]" strokeColor="#6ED8C8">
+                  Passport
+                </ScribbleText>
               </h1>
               <p className="text-xs sm:text-sm text-white/75 truncate">{profile.email}</p>
             </div>

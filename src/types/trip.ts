@@ -169,6 +169,7 @@ export interface TravelInfoBundle {
   bestLocalTips?: string[];
   rainyDayAlternatives?: string[];
   activityVotes?: Record<string, Record<string, VoteOption>>;
+  upiIds?: Record<string, string>;
   emergencyInfo?: {
     police: string;
     ambulance: string;

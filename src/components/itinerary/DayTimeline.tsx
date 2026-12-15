@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
+import { motion } from "framer-motion";
 import {
   ArrowDown,
   ArrowUp,
+  Bus,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -13,10 +15,12 @@ import {
   Edit3,
   ExternalLink,
   Film,
+  GripVertical,
   Loader2,
   MapPin,
   Navigation,
   Plus,
+  Route,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
@@ -25,11 +29,13 @@ import {
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
+import Checkbox from "@mui/material/Checkbox";
 import Chip from "@mui/material/Chip";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
+import FormControlLabel from "@mui/material/FormControlLabel";
 import IconButton from "@mui/material/IconButton";
 import MenuItem from "@mui/material/MenuItem";
 import TextField from "@mui/material/TextField";
@@ -72,7 +78,17 @@ export function DayTimeline({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [optimisticComplete, setOptimisticComplete] = useState<Record<string, boolean>>({});
   const [planBBusy, setPlanBBusy] = useState<"RAIN_PROOF" | "LESS_PACKED" | null>(null);
+  const [optimizingRoute, setOptimizingRoute] = useState(false);
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
   const [extractorOpen, setExtractorOpen] = useState(false);
+
+  // Delayed Bus / Shift Arrival Time Auto-Reschedule Dialog
+  const [delayModalOpen, setDelayModalOpen] = useState(false);
+  const [delayAnchorId, setDelayAnchorId] = useState<string>("");
+  const [delayNewStart, setDelayNewStart] = useState<string>("11:00");
+  const [delayReason, setDelayReason] = useState<string>("Bus / train arriving later than planned");
+  const [delayBusy, setDelayBusy] = useState(false);
   const [voterName, setVoterName] = useState(defaultVoterName);
   const [votingActivityId, setVotingActivityId] = useState<string | null>(null);
   const [expandedDetails, setExpandedDetails] = useState<Record<string, boolean>>({});
@@ -94,6 +110,7 @@ export function DayTimeline({
   const [editCost, setEditCost] = useState("");
   const [editNotes, setEditNotes] = useState("");
   const [editDesc, setEditDesc] = useState("");
+  const [editCascadeDay, setEditCascadeDay] = useState(true);
 
   const activeDay = days.find((d) => d.dayNumber === selectedDayNum) ?? days[0];
 
@@ -181,11 +198,14 @@ export function DayTimeline({
     setEditCost(String(act.estimatedCost));
     setEditNotes(act.notes ?? "");
     setEditDesc(act.description);
+    setEditCascadeDay(true);
   };
 
   const handleEditSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editing) return;
+    if (!editing || !activeDay) return;
+    const timingChanged = editStart !== editing.startTime || editEnd !== editing.endTime;
+
     await patchActivity(
       {
         activityId: editing.id,
@@ -195,9 +215,131 @@ export function DayTimeline({
         notes: editNotes || null,
         description: editDesc,
       },
-      "Activity updated & budget recalculated"
+      timingChanged && editCascadeDay ? undefined : "Activity updated & budget recalculated"
     );
+
+    if (timingChanged && editCascadeDay) {
+      setDelayBusy(true);
+      try {
+        const res = await fetch(`/api/trips/${tripId}/reschedule-day`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            dayId: activeDay.id,
+            anchorActivityId: editing.id,
+            newStartTime: editStart,
+            newEndTime: editEnd,
+            reason: `User shifted "${editing.placeName}" from ${editing.startTime} to ${editStart}`,
+          }),
+        });
+        const data = await res.json();
+        if (res.ok && data.trip) {
+          onTripUpdated(data.trip);
+          notify(data.changeSummary ?? "Day schedule automatically updated!", "success");
+        }
+      } catch {
+        notify("Updated activity timing (auto-cascade unavailable)", "info");
+      } finally {
+        setDelayBusy(false);
+      }
+    }
     setEditing(null);
+  };
+
+  const openDelayModal = () => {
+    if (!activeDay || activeDay.activities.length === 0) return;
+    const preferredAnchor =
+      activeDay.activities.find(
+        (a) =>
+          a.category === "TRANSIT" ||
+          /arrival|bus|train|flight|check[- ]?in|pickup/i.test(a.placeName)
+      ) ?? activeDay.activities[0];
+    setDelayAnchorId(preferredAnchor.id);
+    setDelayNewStart("11:00");
+    setDelayModalOpen(true);
+  };
+
+  const handleDelayReschedule = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeDay || !delayAnchorId) return;
+    setDelayBusy(true);
+    try {
+      const res = await fetch(`/api/trips/${tripId}/reschedule-day`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          dayId: activeDay.id,
+          anchorActivityId: delayAnchorId,
+          newStartTime: delayNewStart,
+          reason: delayReason,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        notify(data.error ?? "Failed to reschedule day", "error");
+        return;
+      }
+      if (data.trip) onTripUpdated(data.trip);
+      setDelayModalOpen(false);
+      notify(data.changeSummary ?? `Day ${activeDay.dayNumber} rescheduled cleanly!`, "success");
+    } catch {
+      notify("Network error rescheduling day", "error");
+    } finally {
+      setDelayBusy(false);
+    }
+  };
+
+  const handleOptimizeRoute = async () => {
+    if (!activeDay || optimizingRoute || readOnly) return;
+    setOptimizingRoute(true);
+    try {
+      const res = await fetch(`/api/trips/${tripId}/optimize-route`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dayId: activeDay.id }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        notify(data.error ?? "Route optimization failed", "error");
+        return;
+      }
+      if (data.trip) onTripUpdated(data.trip);
+      if (data.reordered && data.savedKm > 0) {
+        notify(
+          `Optimized Day ${activeDay.dayNumber}: saved ${data.savedKm} km & ~${data.savedMinutes}m transit!`,
+          "success"
+        );
+      } else {
+        notify(`Day ${activeDay.dayNumber} route is already in optimal order!`, "info");
+      }
+    } catch {
+      notify("Network error optimizing route", "error");
+    } finally {
+      setOptimizingRoute(false);
+    }
+  };
+
+  const handleDropReorder = async (targetId: string) => {
+    if (!draggedId || !activeDay || draggedId === targetId || readOnly) {
+      setDraggedId(null);
+      setDragOverId(null);
+      return;
+    }
+    const ids = activeDay.activities.map((a) => a.id);
+    const fromIdx = ids.indexOf(draggedId);
+    const toIdx = ids.indexOf(targetId);
+    if (fromIdx === -1 || toIdx === -1) return;
+
+    const reordered = [...ids];
+    const [moved] = reordered.splice(fromIdx, 1);
+    reordered.splice(toIdx, 0, moved);
+
+    setDraggedId(null);
+    setDragOverId(null);
+    await patchActivity(
+      { activityId: draggedId, reorderIds: reordered },
+      "Reordered activity sequence"
+    );
   };
 
   const canVote = !readOnly || Boolean(collaborativeToken);
@@ -389,6 +531,31 @@ export function DayTimeline({
                   >
                     {planBBusy === "LESS_PACKED" ? "Relaxing Pace..." : "Make Less Packed"}
                   </Button>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    disabled={optimizingRoute || activeDay.activities.length < 3}
+                    onClick={handleOptimizeRoute}
+                    startIcon={
+                      optimizingRoute ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Route className="w-3.5 h-3.5" />
+                      )
+                    }
+                  >
+                    {optimizingRoute ? "Optimizing..." : "Optimize Route"}
+                  </Button>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    color="primary"
+                    disabled={delayBusy || activeDay.activities.length === 0}
+                    onClick={openDelayModal}
+                    startIcon={<Bus className="w-3.5 h-3.5" />}
+                  >
+                    Bus / Arrival Delayed?
+                  </Button>
                 </>
               )}
             </div>
@@ -433,6 +600,36 @@ export function DayTimeline({
         </CardContent>
       </Card>
 
+      {(planBBusy || optimizingRoute || delayBusy) && (
+        <div className="relative overflow-hidden rounded-2xl border border-[var(--m3-primary)]/50 bg-[var(--m3-primary-container)]/25 p-4 flex items-center gap-3.5">
+          <motion.div
+            animate={{ rotate: 360 }}
+            transition={{ duration: 4, repeat: Infinity, ease: "linear" }}
+            className="w-9 h-9 rounded-xl bg-[var(--m3-primary)] text-[var(--m3-on-primary)] flex items-center justify-center shrink-0"
+          >
+            <Sparkles className="w-4 h-4" />
+          </motion.div>
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <p className="text-xs font-bold text-[var(--m3-primary)]">
+              {planBBusy === "RAIN_PROOF"
+                ? `Re-engineering Day ${activeDay.dayNumber} for Rain-Proof Indoor Stops...`
+                : planBBusy === "LESS_PACKED"
+                  ? `Relaxing Day ${activeDay.dayNumber} Schedule & Pacing...`
+                  : optimizingRoute
+                    ? `Computing Optimal Nearest-Neighbor Route for Day ${activeDay.dayNumber}...`
+                    : `AI is Cascading Arrival Timings & Meals Across Day ${activeDay.dayNumber}...`}
+            </p>
+            <div className="h-1 w-full rounded-full bg-[var(--m3-surface-container)] overflow-hidden">
+              <motion.div
+                animate={{ x: ["-100%", "150%"] }}
+                transition={{ duration: 1.3, repeat: Infinity, ease: "easeInOut" }}
+                className="h-full w-1/2 rounded-full bg-gradient-to-r from-[var(--m3-primary)] to-[var(--m3-secondary)]"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Vertical Timeline */}
       <div className="relative pl-6 sm:pl-8 space-y-5 before:content-[''] before:absolute before:left-2.5 sm:before:left-3 before:top-4 before:bottom-4 before:w-0.5 before:bg-[var(--m3-outline-variant)]">
         {activeDay.activities.map((act, idx) => {
@@ -460,13 +657,44 @@ export function DayTimeline({
               </span>
 
               <Card
+                draggable={!readOnly}
+                onDragStart={() => setDraggedId(act.id)}
+                onDragOver={(e) => {
+                  if (!readOnly && draggedId && draggedId !== act.id) {
+                    e.preventDefault();
+                    setDragOverId(act.id);
+                  }
+                }}
+                onDragLeave={() => {
+                  if (dragOverId === act.id) setDragOverId(null);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  void handleDropReorder(act.id);
+                }}
+                onDragEnd={() => {
+                  setDraggedId(null);
+                  setDragOverId(null);
+                }}
                 sx={{
-                  opacity: isCompleted ? 0.78 : 1,
-                  transition: "opacity 160ms ease",
+                  opacity: isCompleted ? 0.78 : draggedId === act.id ? 0.5 : 1,
+                  transition: "opacity 160ms ease, border-color 160ms ease",
+                  border:
+                    dragOverId === act.id
+                      ? "2px dashed var(--m3-primary)"
+                      : undefined,
                 }}
               >
                 <CardContent className="p-4 sm:p-5 flex flex-col md:flex-row gap-4 justify-between">
-                  <div className="flex gap-4 flex-1">
+                  <div className="flex gap-3 sm:gap-4 flex-1">
+                    {!readOnly && (
+                      <span
+                        title="Drag to reorder activity"
+                        className="hidden sm:flex items-center self-start pt-1 text-[var(--m3-on-surface-variant)]/60 hover:text-[var(--m3-primary)] cursor-grab active:cursor-grabbing shrink-0"
+                      >
+                        <GripVertical className="w-4 h-4" />
+                      </span>
+                    )}
                     {act.photoUrl && (
                       <img
                         src={act.photoUrl}
@@ -843,11 +1071,108 @@ export function DayTimeline({
               onChange={(e) => setEditNotes(e.target.value)}
               placeholder="Ticket reference, dress code, or reminder..."
             />
+            {editing && (editStart !== editing.startTime || editEnd !== editing.endTime) && (
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={editCascadeDay}
+                    onChange={(e) => setEditCascadeDay(e.target.checked)}
+                    color="primary"
+                  />
+                }
+                label={
+                  <span className="text-xs font-medium">
+                    Auto-reschedule subsequent stops & meals on Day {activeDay.dayNumber} with AI
+                  </span>
+                }
+              />
+            )}
           </DialogContent>
           <DialogActions>
             <Button onClick={() => setEditing(null)}>Cancel</Button>
-            <Button type="submit" variant="contained">
-              Save Changes
+            <Button type="submit" variant="contained" disabled={delayBusy}>
+              {delayBusy ? "Rescheduling Day..." : "Save Changes"}
+            </Button>
+          </DialogActions>
+        </form>
+      </Dialog>
+
+      {/* Delayed Arrival / Shift Transit Time & AI Auto-Reschedule Dialog */}
+      <Dialog
+        open={delayModalOpen}
+        onClose={() => !delayBusy && setDelayModalOpen(false)}
+        fullWidth
+        maxWidth="xs"
+      >
+        <form onSubmit={handleDelayReschedule}>
+          <DialogTitle className="flex items-center gap-2">
+            <Bus className="w-5 h-5 text-[var(--m3-primary)]" />
+            Shift Arrival / Bus Timing (Day {activeDay.dayNumber})
+          </DialogTitle>
+          <DialogContent className="space-y-4 pt-2">
+            <p className="text-xs text-[var(--m3-on-surface-variant)] leading-relaxed">
+              Arriving at 10:00 or 11:00 instead of 08:00? Pick your updated stop time below and AI
+              will automatically adjust check-in, meals, and sightseeing for the rest of Day{" "}
+              {activeDay.dayNumber}.
+            </p>
+            <TextField
+              select
+              fullWidth
+              label="Which stop / transit shifted?"
+              value={delayAnchorId}
+              onChange={(e) => setDelayAnchorId(e.target.value)}
+            >
+              {activeDay.activities.map((a, i) => (
+                <MenuItem key={a.id} value={a.id}>
+                  #{i + 1} · {a.startTime} — {a.placeName}
+                </MenuItem>
+              ))}
+            </TextField>
+            <TextField
+              type="time"
+              fullWidth
+              required
+              label="New Start Time"
+              value={delayNewStart}
+              onChange={(e) => setDelayNewStart(e.target.value)}
+              slotProps={{ inputLabel: { shrink: true } }}
+            />
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-semibold text-[var(--m3-on-surface-variant)]">
+                Quick Reason:
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  "Bus / train arriving late",
+                  "Flight delayed",
+                  "Starting relaxed morning",
+                ].map((preset) => (
+                  <Chip
+                    key={preset}
+                    size="small"
+                    label={preset}
+                    clickable
+                    color={delayReason === preset ? "primary" : "default"}
+                    variant={delayReason === preset ? "filled" : "outlined"}
+                    onClick={() => setDelayReason(preset)}
+                  />
+                ))}
+              </div>
+            </div>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setDelayModalOpen(false)} disabled={delayBusy}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="contained"
+              disabled={delayBusy}
+              startIcon={
+                delayBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />
+              }
+            >
+              {delayBusy ? "Adjusting Schedule..." : "Auto-Reschedule Day"}
             </Button>
           </DialogActions>
         </form>

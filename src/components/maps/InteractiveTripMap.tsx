@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { motion } from "framer-motion";
 import { setOptions, importLibrary } from "@googlemaps/js-api-loader";
 import { Compass, ExternalLink, MapPin, Navigation } from "lucide-react";
 import Alert from "@mui/material/Alert";
@@ -65,6 +66,7 @@ export function InteractiveTripMap({
       : "NEXT_PUBLIC_GOOGLE_MAPS_API_KEY is not configured. Add your Google Maps JavaScript API key in .env to render the interactive map canvas."
   );
   const [routeNotice, setRouteNotice] = useState<string | null>(null);
+  const [mapReady, setMapReady] = useState(false);
   const currentDay = useMemo(
     () => days.find((d) => d.dayNumber === selectedDay) ?? days[0],
     [days, selectedDay]
@@ -111,6 +113,7 @@ export function InteractiveTripMap({
           streetViewControl: false,
           fullscreenControl: true,
         });
+        setMapReady(true);
 
         const bounds = new google.maps.LatLngBounds();
         const infoWindow = new google.maps.InfoWindow();
@@ -256,7 +259,34 @@ export function InteractiveTripMap({
         <div className="lg:col-span-8">
           <Card className="overflow-hidden">
             {clientMapsKey ? (
-              <div ref={mapRef} className="w-full h-[460px]" />
+              <div className="relative w-full h-[460px]">
+                <div ref={mapRef} className="w-full h-full" />
+                {!mapReady && !mapError && (
+                  <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-gradient-to-br from-[#0B1715] via-[#0F2420] to-[#132E29] text-white p-6 text-center space-y-4">
+                    <div className="relative w-16 h-16 flex items-center justify-center">
+                      <motion.span
+                        animate={{ scale: [1, 1.7], opacity: [0.6, 0] }}
+                        transition={{ duration: 1.6, repeat: Infinity, ease: "easeOut" }}
+                        className="absolute inset-1 rounded-full border-2 border-[#6ED8C8]"
+                      />
+                      <motion.div
+                        animate={{ rotate: 360 }}
+                        transition={{ duration: 7, repeat: Infinity, ease: "linear" }}
+                        className="w-12 h-12 rounded-2xl bg-[#6ED8C8] text-[#04231F] flex items-center justify-center shadow-lg"
+                      >
+                        <Compass className="w-6 h-6" />
+                      </motion.div>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-sm font-bold">Loading Interactive Google Map</p>
+                      <p className="text-xs text-white/70">
+                        Plotting Day {currentDay?.dayNumber ?? selectedDay} pins & real route polylines for{" "}
+                        {destination}...
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
             ) : (
               <div className="h-[420px] flex flex-col items-center justify-center p-8 text-center space-y-3 bg-[var(--m3-surface-container)]">
                 <Compass className="w-10 h-10 text-[var(--m3-primary)]" />

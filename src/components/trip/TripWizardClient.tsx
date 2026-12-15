@@ -31,6 +31,7 @@ import Stepper from "@mui/material/Stepper";
 import TextField from "@mui/material/TextField";
 import { useNotification } from "@/components/ui/NotificationProvider";
 import { TravelRangeCalendar } from "@/components/ui/TravelRangeCalendar";
+import { ScribbleText } from "@/components/ui/EditorialScribbles";
 import {
   BUDGET_TIERS,
   CURRENCIES,
@@ -423,7 +424,12 @@ export function TripWizardClient() {
           color="primary"
           size="small"
         />
-        <h1 className="text-3xl sm:text-4xl font-bold">Plan Your AI Trip</h1>
+        <h1 className="text-3xl sm:text-4xl font-bold leading-snug">
+          <span className="font-editorial-serif italic font-semibold">Plan Your</span>{" "}
+          <ScribbleText variant="wavy" font="cursive" color="text-[var(--m3-primary)]" tilt="-rotate-1">
+            AI Trip
+          </ScribbleText>
+        </h1>
         <p className="text-sm text-[var(--m3-on-surface-variant)]">
           Complete the 6 steps below to generate Low, Medium, and High budget itineraries with
           verified places, routes, and weather.
@@ -471,42 +477,100 @@ export function TripWizardClient() {
       </Card>
 
       {generating ? (
-        <Card>
-          <CardContent className="p-8 space-y-6">
-            <div className="flex items-center gap-3">
-              <Loader2 className="w-6 h-6 animate-spin text-[var(--m3-primary)]" />
+        <div className="rounded-[28px] overflow-hidden border border-[var(--m3-outline-variant)] bg-gradient-to-br from-[#0B1715] via-[#0F2420] to-[#132E29] text-white p-6 sm:p-8 shadow-xl space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="relative w-14 h-14 flex items-center justify-center shrink-0">
+                <motion.span
+                  animate={{ scale: [1, 1.5], opacity: [0.6, 0] }}
+                  transition={{ duration: 1.8, repeat: Infinity, ease: "easeOut" }}
+                  className="absolute inset-1 rounded-full border-2 border-[#6ED8C8]"
+                />
+                <motion.svg
+                  viewBox="0 0 64 64"
+                  className="absolute inset-0 w-full h-full"
+                  animate={{ rotate: 360 }}
+                  transition={{ duration: 7, repeat: Infinity, ease: "linear" }}
+                  aria-hidden="true"
+                >
+                  <circle
+                    cx="32"
+                    cy="32"
+                    r="28"
+                    fill="none"
+                    stroke="#6ED8C8"
+                    strokeWidth="2"
+                    strokeDasharray="10 8"
+                    strokeLinecap="round"
+                  />
+                </motion.svg>
+                <div className="w-10 h-10 rounded-2xl bg-[#6ED8C8] text-[#04231F] flex items-center justify-center shadow-md">
+                  <Compass className="w-5 h-5" />
+                </div>
+              </div>
               <div>
-                <h2 className="text-xl font-bold">Crafting Your Personalized Trip</h2>
-                <p className="text-sm text-[var(--m3-on-surface-variant)]">
-                  Live backend pipeline updates — each step appears as it executes.
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#8BF5E4]">
+                  <Sparkles className="w-3.5 h-3.5" /> Live AI Route Forge
+                </div>
+                <h2 className="text-xl sm:text-2xl font-bold">Crafting Your Personalized Trip</h2>
+                <p className="text-xs sm:text-sm text-white/75">
+                  Real-time pipeline telemetry — each step updates only when verified by backend APIs.
                 </p>
               </div>
             </div>
-            <div className="space-y-3">
-              {stages.map((st, idx) => {
+
+            <span className="px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-[#8BF5E4]">
+              {primaryDestination?.name ?? (searchQuery.trim() || "India Trip")} ·{" "}
+              {dateValidation.days || 1} Days
+            </span>
+          </div>
+
+          <div className="relative h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+            <motion.div
+              animate={{ x: ["-100%", "150%"] }}
+              transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+              className="absolute inset-y-0 w-1/3 rounded-full bg-gradient-to-r from-[#6ED8C8] via-[#8BF5E4] to-[#CBE5FF]"
+            />
+          </div>
+
+          <div className="space-y-2.5">
+            {stages.length === 0 ? (
+              <div className="flex items-center gap-3 p-4 rounded-2xl bg-white/8 border border-white/10 text-sm text-white/85">
+                <Loader2 className="w-4 h-4 animate-spin text-[#6ED8C8] shrink-0" />
+                <span>Connecting to Voyager AI generation pipeline...</span>
+              </div>
+            ) : (
+              stages.map((st, idx) => {
                 const isLatest = idx === stages.length - 1;
                 return (
-                  <div
+                  <motion.div
                     key={st.step}
-                    className="flex items-start gap-3 p-3.5 rounded-2xl bg-[var(--m3-surface-container)]"
+                    initial={{ opacity: 0, x: -12 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ type: "spring", stiffness: 220, damping: 24 }}
+                    className={`flex items-start gap-3 p-3.5 rounded-2xl border ${
+                      isLatest
+                        ? "bg-[#6ED8C8]/15 border-[#6ED8C8]/50"
+                        : "bg-white/8 border-white/10"
+                    }`}
                   >
                     {isLatest ? (
-                      <Loader2 className="w-5 h-5 animate-spin text-[var(--m3-primary)] shrink-0 mt-0.5" />
+                      <Loader2 className="w-5 h-5 animate-spin text-[#6ED8C8] shrink-0 mt-0.5" />
                     ) : (
-                      <CheckCircle2 className="w-5 h-5 text-[var(--m3-primary)] shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-5 h-5 text-[#6ED8C8] shrink-0 mt-0.5" />
                     )}
                     <div>
-                      <p className="text-sm font-semibold">{st.label}</p>
+                      <p className="text-sm font-semibold text-white">{st.label}</p>
                       {st.detail && (
-                        <p className="text-xs text-[var(--m3-on-surface-variant)]">{st.detail}</p>
+                        <p className="text-xs text-white/70">{st.detail}</p>
                       )}
                     </div>
-                  </div>
+                  </motion.div>
                 );
-              })}
-            </div>
-          </CardContent>
-        </Card>
+              })
+            )}
+          </div>
+        </div>
       ) : (
         <AnimatePresence mode="wait">
           <motion.div

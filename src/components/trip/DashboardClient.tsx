@@ -26,10 +26,12 @@ import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import IconButton from "@mui/material/IconButton";
 import Pagination from "@mui/material/Pagination";
-import Skeleton from "@mui/material/Skeleton";
 import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
 import { useNotification } from "@/components/ui/NotificationProvider";
+import { VoyagerRouteLoader } from "@/components/ui/VoyagerLoaders";
+import { ScribbleText } from "@/components/ui/EditorialScribbles";
+import { TrackingBackpackBuddy } from "@/components/landing/PlayfulMotifs";
 import { formatCurrency } from "@/lib/utilities/currency";
 
 interface TripSummaryItem {
@@ -142,21 +144,29 @@ export function DashboardClient() {
             size="small"
             color="primary"
           />
-          <h1 className="text-3xl sm:text-4xl font-bold">My Trips</h1>
+          <h1 className="text-3xl sm:text-4xl font-bold leading-snug">
+            <span className="font-editorial-serif italic font-semibold">My</span>{" "}
+            <ScribbleText variant="underline" font="cursive" color="text-[var(--m3-primary)]" tilt="-rotate-1">
+              Saved Trips
+            </ScribbleText>
+          </h1>
           <p className="text-sm text-[var(--m3-on-surface-variant)]">
             Reopen, duplicate, customize, or track group expenses for your AI-planned trips.
           </p>
         </div>
-        <Button
-          component={Link}
-          href="/trips/new"
-          variant="contained"
-          size="large"
-          startIcon={<Plus className="w-4 h-4" />}
-          sx={{ borderRadius: 9999 }}
-        >
-          Plan New Trip
-        </Button>
+        <div className="flex items-center gap-3 shrink-0">
+          <TrackingBackpackBuddy className="hidden sm:inline-flex" />
+          <Button
+            component={Link}
+            href="/trips/new"
+            variant="contained"
+            size="large"
+            startIcon={<Plus className="w-4 h-4" />}
+            sx={{ borderRadius: 9999 }}
+          >
+            Plan New Trip
+          </Button>
+        </div>
       </div>
 
       {/* Frosted Search + Budget Tier Filter Pills */}
@@ -200,11 +210,7 @@ export function DashboardClient() {
       {error && <Alert severity="warning">{error}</Alert>}
 
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[1, 2, 3].map((n) => (
-            <Skeleton key={n} variant="rounded" height={320} sx={{ borderRadius: 6 }} />
-          ))}
-        </div>
+        <VoyagerRouteLoader variant="dashboard" />
       ) : visibleTrips.length === 0 ? (
         <Card>
           <CardContent className="p-12 text-center space-y-4">

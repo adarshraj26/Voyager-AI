@@ -1,12 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth/auth";
 import { prisma, isDatabaseConfigured } from "@/lib/database/prisma";
-import { computeDayMetrics } from "@/services/itinerary.service";
-import { recalculateBreakdownFromActivities } from "@/services/budget.service";
+import { resyncDayAndBudget } from "@/services/day-sync.service";
 import { getSerializedTripForUser } from "@/services/trip.service";
-import type { BudgetBreakdown } from "@/types/trip";
 
 const addActivitySchema = z.object({
   itineraryDayId: z.string(),
@@ -35,6 +32,7 @@ const addActivitySchema = z.object({
 
 const patchActivitySchema = z.object({
   activityId: z.string(),
+  itineraryDayId: z.string().optional(),
   placeName: z.string().min(2).max(160).optional(),
   startTime: z.string().regex(/^\d{2}:\d{2}$/).optional(),
   endTime: z.string().regex(/^\d{2}:\d{2}$/).optional(),
@@ -45,55 +43,8 @@ const patchActivitySchema = z.object({
   notes: z.string().max(400).nullable().optional(),
   isCompleted: z.boolean().optional(),
   moveDirection: z.enum(["UP", "DOWN"]).optional(),
+  reorderIds: z.array(z.string().min(1)).min(1).optional(),
 });
-
-async function resyncDayAndBudget(tripId: string, itineraryDayId: string) {
-  const day = await prisma.itineraryDay.findUnique({
-    where: { id: itineraryDayId },
-    include: { activities: { orderBy: { sequence: "asc" } } },
-  });
-  if (!day) return;
-
-  const metrics = computeDayMetrics(day.activities);
-  await prisma.itineraryDay.update({
-    where: { id: itineraryDayId },
-    data: {
-      estimatedDayCost: metrics.estimatedDayCost,
-      totalDistanceKm: metrics.totalDistanceKm,
-      totalTravelMinutes: metrics.totalTravelMinutes,
-    },
-  });
-
-  const trip = await prisma.trip.findUnique({
-    where: { id: tripId },
-    include: {
-      budgets: true,
-      days: {
-        where: { budgetType: day.budgetType },
-        include: { activities: true },
-      },
-    },
-  });
-
-  if (!trip) return;
-  const budgetRow = trip.budgets.find((b) => b.budgetType === day.budgetType);
-  if (!budgetRow) return;
-
-  const recalculated = recalculateBreakdownFromActivities({
-    days: trip.days,
-    existingBreakdown: budgetRow.breakdown as unknown as BudgetBreakdown,
-    travelers: trip.travelers,
-    totalDays: trip.totalDays,
-  });
-
-  await prisma.tripBudget.update({
-    where: { id: budgetRow.id },
-    data: {
-      breakdown: recalculated.breakdown as unknown as Prisma.InputJsonValue,
-      totalEstimatedCost: recalculated.totalEstimatedCost,
-    },
-  });
-}
 
 export async function POST(
   req: Request,
@@ -207,7 +158,20 @@ export async function PATCH(
       return NextResponse.json({ error: "Activity not found" }, { status: 404 });
     }
 
-    if (parsed.data.moveDirection) {
+    if (parsed.data.reorderIds && parsed.data.reorderIds.length > 0) {
+      const siblingIds = new Set(activity.itineraryDay.activities.map((a) => a.id));
+      const validIds = parsed.data.reorderIds.filter((id) => siblingIds.has(id));
+      if (validIds.length > 0) {
+        await prisma.$transaction(
+          validIds.map((id, idx) =>
+            prisma.itineraryActivity.update({
+              where: { id },
+              data: { sequence: idx + 1 },
+            })
+          )
+        );
+      }
+    } else if (parsed.data.moveDirection) {
       const siblings = activity.itineraryDay.activities;
       const idx = siblings.findIndex((s) => s.id === activity.id);
       const swapIdx = parsed.data.moveDirection === "UP" ? idx - 1 : idx + 1;

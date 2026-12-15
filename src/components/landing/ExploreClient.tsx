@@ -12,6 +12,8 @@ import TextField from "@mui/material/TextField";
 import { INTEREST_OPTIONS } from "@/lib/validation/trip.schema";
 import { recommendDestinations } from "@/lib/utilities/destinations";
 import { CreatorTripStories } from "@/components/landing/TravelInspirationHubs";
+import { TrackingCompassBuddy } from "@/components/landing/PlayfulMotifs";
+import { ScribbleText } from "@/components/ui/EditorialScribbles";
 
 export function ExploreClient() {
   const [budgetLevel, setBudgetLevel] = useState<"LOW" | "MEDIUM" | "HIGH">("MEDIUM");
@@ -43,13 +45,22 @@ export function ExploreClient() {
 
   return (
     <div className="space-y-8">
-      <div className="space-y-2">
-        <Chip icon={<Sparkles className="w-3.5 h-3.5" />} label="Smart Destination Recommender" color="primary" size="small" />
-        <h1 className="text-3xl sm:text-4xl font-bold">Explore Destinations</h1>
-        <p className="text-[var(--m3-on-surface-variant)] max-w-2xl">
-          Filter destinations by your budget tier, trip duration, and travel interests—then launch a
-          complete AI itinerary in one click.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="space-y-2">
+          <Chip icon={<Sparkles className="w-3.5 h-3.5" />} label="Smart Destination Recommender" color="primary" size="small" />
+          <h1 className="text-3xl sm:text-4xl font-bold leading-snug">
+            <span className="font-editorial-serif italic font-semibold">Explore</span>{" "}
+            Curated{" "}
+            <ScribbleText variant="underline" font="cursive" color="text-[var(--m3-primary)]" tilt="-rotate-1">
+              Destinations
+            </ScribbleText>
+          </h1>
+          <p className="text-[var(--m3-on-surface-variant)] max-w-2xl">
+            Filter destinations by your budget tier, trip duration, and travel interests—then launch a
+            complete AI itinerary in one click.
+          </p>
+        </div>
+        <TrackingCompassBuddy className="hidden sm:inline-flex" />
       </div>
 
       <Card>

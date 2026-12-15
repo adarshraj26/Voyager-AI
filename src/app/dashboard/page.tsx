@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth/auth";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { DashboardClient } from "@/components/trip/DashboardClient";
+import { VoyagerRouteLoader } from "@/components/ui/VoyagerLoaders";
 
 export const metadata = {
   title: "My Trips Dashboard",
@@ -22,7 +23,7 @@ export default function DashboardPage() {
     <div className="min-h-screen flex flex-col">
       <Navbar />
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-10">
-        <Suspense fallback={<div className="text-center py-12">Loading trips...</div>}>
+        <Suspense fallback={<VoyagerRouteLoader variant="dashboard" />}>
           <AuthenticatedDashboard />
         </Suspense>
       </main>

@@ -10,6 +10,7 @@ import CardContent from "@mui/material/CardContent";
 import TextField from "@mui/material/TextField";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
+import { VoyagerRouteLoader } from "@/components/ui/VoyagerLoaders";
 
 function ResetPasswordForm() {
   const searchParams = useSearchParams();
@@ -106,7 +107,11 @@ export default function ResetPasswordPage() {
     <div className="min-h-screen flex flex-col">
       <Navbar />
       <main className="flex-1 flex items-center justify-center px-4 py-12">
-        <Suspense fallback={<div>Loading...</div>}>
+        <Suspense
+          fallback={
+            <VoyagerRouteLoader variant="auth" label="Verifying Reset Token..." />
+          }
+        >
           <ResetPasswordForm />
         </Suspense>
       </main>

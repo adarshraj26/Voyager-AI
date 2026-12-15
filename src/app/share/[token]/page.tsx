@@ -5,6 +5,7 @@ import { getSerializedTripByShareToken } from "@/services/trip.service";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { TripDashboardClient } from "@/components/trip/TripDashboardClient";
+import { VoyagerRouteLoader } from "@/components/ui/VoyagerLoaders";
 
 async function SharedTripLoader({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
@@ -33,7 +34,15 @@ export default function SharedTripPage({
     <div className="min-h-screen flex flex-col">
       <Navbar />
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
-        <Suspense fallback={<div className="text-center py-12">Loading shared itinerary...</div>}>
+        <Suspense
+          fallback={
+            <VoyagerRouteLoader
+              variant="workspace"
+              label="Unlocking Shared Trip Room..."
+              sublabel="Loading collaborative timeline, votes & split ledger"
+            />
+          }
+        >
           <SharedTripLoader params={params} />
         </Suspense>
       </main>

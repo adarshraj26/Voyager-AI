@@ -1,9 +1,15 @@
 import type { ZodType } from "zod";
 
+export interface AIImageInput {
+  mimeType: string;
+  dataBase64: string;
+}
+
 export interface AIJsonGenerationOptions<T> {
   systemPrompt: string;
   userPrompt: string;
   schema: ZodType<T>;
+  images?: AIImageInput[];
   maxRetries?: number;
   temperature?: number;
 }

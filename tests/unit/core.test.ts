@@ -23,6 +23,7 @@ import { parseHotelUrlStructure } from "@/lib/utilities/hotel-link-parser";
 import { buildTripIcsContent } from "@/lib/utilities/ics-export";
 import { getIndiaArrivalHubGuide } from "@/lib/utilities/india-arrival-hub";
 import { computeTripWrappedStats } from "@/lib/utilities/wrapped-stats";
+import { cascadeShiftSchedule, optimizeDaySequence } from "@/services/route-optimizer";
 
 describe("Authentication password helpers", () => {
   it("hashes and verifies matching passwords while rejecting mismatches", async () => {
@@ -737,5 +738,112 @@ describe("Group expense splitting, India advisories & WhatsApp formatter", () =>
     expect(stats.mvpSpender?.name).toBe("Riya");
     expect(stats.mvpSpender?.paid).toBe(6000);
     expect(stats.routePoints.length).toBe(2);
+  });
+});
+
+describe("Day route optimizer & delayed-arrival schedule cascade", () => {
+  it("reorders zig-zagging stops into nearest-neighbor path and saves distance", () => {
+    const result = optimizeDaySequence([
+      {
+        id: "arrival",
+        placeName: "Madgaon Bus Stand Arrival",
+        category: "TRANSIT",
+        startTime: "08:00",
+        endTime: "08:30",
+        duration: 30,
+        latitude: 15.27,
+        longitude: 73.96,
+        travelDuration: 0,
+        distanceFromPrevKm: 0,
+        transportMode: "Bus",
+      },
+      {
+        id: "far-north",
+        placeName: "Chapora Fort (North Goa)",
+        category: "ATTRACTION",
+        startTime: "09:00",
+        endTime: "10:30",
+        duration: 90,
+        latitude: 15.605,
+        longitude: 73.736,
+        travelDuration: 60,
+        distanceFromPrevKm: 44,
+        transportMode: "Cab",
+      },
+      {
+        id: "near-south",
+        placeName: "Colva Beach (South Goa)",
+        category: "ATTRACTION",
+        startTime: "11:30",
+        endTime: "13:00",
+        duration: 90,
+        latitude: 15.279,
+        longitude: 73.913,
+        travelDuration: 55,
+        distanceFromPrevKm: 41,
+        transportMode: "Cab",
+      },
+    ]);
+
+    expect(result.reordered).toBe(true);
+    expect(result.savedKm).toBeGreaterThan(20);
+    expect(result.patches[0].id).toBe("arrival");
+    expect(result.patches[1].id).toBe("near-south");
+    expect(result.patches[2].id).toBe("far-north");
+  });
+
+  it("shifts arrival from 08:00 to 11:00 and cascades all subsequent stops cleanly", () => {
+    const shifted = cascadeShiftSchedule(
+      [
+        {
+          id: "bus",
+          placeName: "Arrival at Mapusa Bus Stand",
+          category: "TRANSIT",
+          startTime: "08:00",
+          endTime: "08:45",
+          duration: 45,
+          latitude: null,
+          longitude: null,
+          travelDuration: 0,
+          distanceFromPrevKm: 0,
+          transportMode: "Bus",
+        },
+        {
+          id: "hotel",
+          placeName: "Hotel Check-in",
+          category: "HOTEL",
+          startTime: "09:05",
+          endTime: "10:05",
+          duration: 60,
+          latitude: null,
+          longitude: null,
+          travelDuration: 20,
+          distanceFromPrevKm: 5,
+          transportMode: "Auto",
+        },
+        {
+          id: "beach",
+          placeName: "Palolem Beach Walk",
+          category: "ATTRACTION",
+          startTime: "10:25",
+          endTime: "12:25",
+          duration: 120,
+          latitude: null,
+          longitude: null,
+          travelDuration: 20,
+          distanceFromPrevKm: 4,
+          transportMode: "Scooty",
+        },
+      ],
+      "bus",
+      "11:00"
+    );
+
+    expect(shifted[0].startTime).toBe("11:00");
+    expect(shifted[0].endTime).toBe("11:45");
+    expect(shifted[1].startTime).toBe("12:05");
+    expect(shifted[1].endTime).toBe("13:05");
+    expect(shifted[2].startTime).toBe("13:25");
+    expect(shifted[2].endTime).toBe("15:25");
   });
 });

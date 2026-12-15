@@ -1,5 +1,11 @@
 import { createTheme, type Theme } from "@mui/material/styles";
-import { getM3Colors, m3Shapes, type M3ColorMode, type M3ColorRoles } from "./m3-tokens";
+import {
+  getM3Colors,
+  m3Shapes,
+  type M3ColorMode,
+  type M3ColorRoles,
+  type M3PaletteId,
+} from "./m3-tokens";
 
 declare module "@mui/material/styles" {
   interface Palette {
@@ -10,8 +16,12 @@ declare module "@mui/material/styles" {
   }
 }
 
-export function createM3Theme(mode: M3ColorMode): Theme {
-  const c = getM3Colors(mode);
+export function createM3Theme(
+  mode: M3ColorMode,
+  palette: M3PaletteId = "teal",
+  customAccent?: string | null
+): Theme {
+  const c = getM3Colors(mode, palette, customAccent);
 
   return createTheme({
     palette: {
@@ -112,7 +122,7 @@ export function createM3Theme(mode: M3ColorMode): Theme {
               "&:hover": {
                 backgroundColor: c.primary,
                 filter: "brightness(1.06)",
-                boxShadow: "0 2px 8px rgba(0, 106, 96, 0.25)",
+                boxShadow: `0 2px 8px ${c.primary}40`,
               },
             },
           },

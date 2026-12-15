@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { motion } from "framer-motion";
 import {
   ArrowRight,
   BedDouble,
@@ -42,6 +43,7 @@ import Drawer from "@mui/material/Drawer";
 import IconButton from "@mui/material/IconButton";
 import TextField from "@mui/material/TextField";
 import { useNotification } from "@/components/ui/NotificationProvider";
+import { useM3Theme } from "@/theme/ThemeProvider";
 import { DayTimeline } from "@/components/itinerary/DayTimeline";
 import { InteractiveTripMap } from "@/components/maps/InteractiveTripMap";
 import { BudgetManager } from "@/components/budget/BudgetManager";
@@ -75,6 +77,7 @@ export function TripDashboardClient({
   collaborativeToken,
 }: TripDashboardClientProps) {
   const { notify } = useNotification();
+  const { setActiveMoodDestination } = useM3Theme();
   const [trip, setTrip] = useState<SerializedTrip>(initialTrip);
   const [activeTab, setActiveTab] = useState(0);
   const [assistantOpen, setAssistantOpen] = useState(false);
@@ -145,6 +148,33 @@ export function TripDashboardClient({
     await navigator.clipboard.writeText(text);
     notify("WhatsApp itinerary summary copied to clipboard!", "success");
   };
+
+  useEffect(() => {
+    setActiveMoodDestination(trip.destination);
+    return () => setActiveMoodDestination(null);
+  }, [setActiveMoodDestination, trip.destination]);
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const action = (e as CustomEvent<{ action?: string }>).detail?.action;
+      if (!action) return;
+      if (action === "tab:1") setActiveTab(1);
+      else if (action === "tab:2") setActiveTab(2);
+      else if (action === "tab:3") setActiveTab(3);
+      else if (action === "assistant" && !readOnly) setAssistantOpen(true);
+      else if (action === "flyover") setFlyoverOpen(true);
+      else if (action === "wrapped") setWrappedOpen(true);
+      else if (action === "pocket") setPocketOpen(true);
+      else if (action === "whatsapp") {
+        const text = formatTripForWhatsApp(trip);
+        void navigator.clipboard.writeText(text);
+        notify("WhatsApp itinerary summary copied to clipboard!", "success");
+      }
+    };
+
+    window.addEventListener("voyager:trip-action", handler);
+    return () => window.removeEventListener("voyager:trip-action", handler);
+  }, [notify, readOnly, trip]);
 
   const handleOpenWhatsApp = () => {
     const text = formatTripForWhatsApp(trip);
@@ -695,6 +725,12 @@ export function TripDashboardClient({
       </div>
 
       {/* TAB CONTENT */}
+      <motion.div
+        key={activeTab}
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.22, ease: "easeOut" }}
+      >
       {activeTab === 0 && (
         <div className="space-y-5">
           {seasonalAdvisories.length > 0 && (
@@ -853,6 +889,7 @@ export function TripDashboardClient({
       {activeTab === 6 && (
         <TravelInfoTab trip={trip} readOnly={readOnly} onTripUpdated={setTrip} />
       )}
+      </motion.div>
 
       {/* AI Assistant Drawer */}
       <Drawer

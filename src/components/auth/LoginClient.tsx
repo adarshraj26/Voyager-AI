@@ -9,6 +9,8 @@ import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
 import Divider from "@mui/material/Divider";
 import TextField from "@mui/material/TextField";
+import { VoyagerRouteLoader } from "@/components/ui/VoyagerLoaders";
+import { ScribbleText } from "@/components/ui/EditorialScribbles";
 
 function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
   const router = useRouter();
@@ -75,7 +77,12 @@ function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
               <Sparkles className="w-3.5 h-3.5" /> Your Smart Travel Workspace
             </p>
             <h2 className="text-2xl sm:text-3xl font-bold leading-tight">
-              Pick up every itinerary, route map & group split right where you left off.
+              Pick up every{" "}
+              <ScribbleText variant="underline" font="cursive" color="text-[#8BF5E4]" strokeColor="#6ED8C8">
+                itinerary,
+              </ScribbleText>{" "}
+              <span className="font-editorial-serif italic font-semibold">route map &amp; group split</span>{" "}
+              right where you left off.
             </h2>
           </div>
 
@@ -203,7 +210,11 @@ function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
 
 export function LoginClient({ googleEnabled }: { googleEnabled: boolean }) {
   return (
-    <Suspense fallback={<div className="text-center py-12">Loading sign-in...</div>}>
+    <Suspense
+      fallback={
+        <VoyagerRouteLoader variant="auth" label="Preparing Sign-In Portal..." />
+      }
+    >
       <LoginForm googleEnabled={googleEnabled} />
     </Suspense>
   );
