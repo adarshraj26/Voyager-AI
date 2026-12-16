@@ -33,6 +33,11 @@ import { useNotification } from "@/components/ui/NotificationProvider";
 import { TravelRangeCalendar } from "@/components/ui/TravelRangeCalendar";
 import { ScribbleText } from "@/components/ui/EditorialScribbles";
 import {
+  MotionFlightArcBanner,
+  MotionPageStage,
+  MotionSkyBackdrop,
+} from "@/components/ui/MotionGraphics";
+import {
   BUDGET_TIERS,
   CURRENCIES,
   FOOD_PREFERENCES,
@@ -416,24 +421,28 @@ export function TripWizardClient() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <div className="space-y-2">
-        <Chip
-          icon={<Sparkles className="w-3.5 h-3.5" />}
-          label="Smart Trip Creation Wizard"
-          color="primary"
-          size="small"
-        />
-        <h1 className="text-3xl sm:text-4xl font-bold leading-snug">
-          <span className="font-editorial-serif italic font-semibold">Plan Your</span>{" "}
-          <ScribbleText variant="wavy" font="cursive" color="text-[var(--m3-primary)]" tilt="-rotate-1">
-            AI Trip
-          </ScribbleText>
-        </h1>
-        <p className="text-sm text-[var(--m3-on-surface-variant)]">
-          Complete the 6 steps below to generate Low, Medium, and High budget itineraries with
-          verified places, routes, and weather.
-        </p>
+    <MotionPageStage className="max-w-4xl mx-auto space-y-6">
+      <div className="relative rounded-[28px] p-5 sm:p-6 border border-[var(--m3-outline-variant)] bg-gradient-to-br from-[var(--m3-surface-low)] via-[var(--m3-surface-lowest)] to-[var(--m3-primary-container)]/20 overflow-hidden space-y-2">
+        <MotionSkyBackdrop density="subtle" />
+        <MotionFlightArcBanner className="hidden sm:block absolute right-4 bottom-0 w-72 opacity-50" />
+        <div className="relative z-10 space-y-2">
+          <Chip
+            icon={<Sparkles className="w-3.5 h-3.5" />}
+            label="Smart Trip Creation Wizard"
+            color="primary"
+            size="small"
+          />
+          <h1 className="text-3xl sm:text-4xl font-bold leading-snug">
+            <span className="font-editorial-serif italic font-semibold">Plan Your</span>{" "}
+            <ScribbleText variant="wavy" font="cursive" color="text-[var(--m3-primary)]" tilt="-rotate-1">
+              AI Trip
+            </ScribbleText>
+          </h1>
+          <p className="text-sm text-[var(--m3-on-surface-variant)] max-w-2xl">
+            Complete the 6 steps below to generate Low, Medium, and High budget itineraries with
+            verified places, routes, and weather.
+          </p>
+        </div>
       </div>
 
       <Card>
@@ -454,17 +463,25 @@ export function TripWizardClient() {
                   onClick={() => idx <= activeStep && setActiveStep(idx)}
                   disabled={idx > activeStep}
                   title={label}
-                  className={`h-2 rounded-full transition-colors ${
+                  className={`relative h-2 rounded-full overflow-hidden transition-colors ${
                     idx <= activeStep
                       ? "bg-[var(--m3-primary)]"
                       : "bg-[var(--m3-outline-variant)]"
                   }`}
-                />
+                >
+                  {idx === activeStep && (
+                    <motion.span
+                      layoutId="wizard-active-step-glow"
+                      transition={{ type: "spring", stiffness: 340, damping: 28 }}
+                      className="absolute inset-0 bg-white/35"
+                    />
+                  )}
+                </button>
               ))}
             </div>
           </div>
 
-          <div className="hidden sm:block">
+          <div className="hidden sm:block space-y-3">
             <Stepper activeStep={activeStep} alternativeLabel>
               {STEPS.map((label) => (
                 <Step key={label}>
@@ -472,6 +489,14 @@ export function TripWizardClient() {
                 </Step>
               ))}
             </Stepper>
+            <div className="relative h-1.5 w-full rounded-full bg-[var(--m3-surface-container)] overflow-hidden">
+              <motion.div
+                className="h-full rounded-full bg-gradient-to-r from-[var(--m3-primary)] to-[var(--m3-secondary)]"
+                initial={false}
+                animate={{ width: `${Math.round(((activeStep + 1) / STEPS.length) * 100)}%` }}
+                transition={{ type: "spring", stiffness: 260, damping: 28 }}
+              />
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -1434,6 +1459,6 @@ export function TripWizardClient() {
           </motion.div>
         </AnimatePresence>
       )}
-    </div>
+    </MotionPageStage>
   );
 }

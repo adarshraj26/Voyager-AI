@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { Compass, Filter, MapPin, Sparkles } from "lucide-react";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
@@ -14,6 +15,14 @@ import { recommendDestinations } from "@/lib/utilities/destinations";
 import { CreatorTripStories } from "@/components/landing/TravelInspirationHubs";
 import { TrackingCompassBuddy } from "@/components/landing/PlayfulMotifs";
 import { ScribbleText } from "@/components/ui/EditorialScribbles";
+import {
+  MotionFlightArcBanner,
+  MotionPageStage,
+  MotionSkyBackdrop,
+  MotionStaggerGrid,
+  MotionStaggerItem,
+  MotionTilt3DCard,
+} from "@/components/ui/MotionGraphics";
 
 export function ExploreClient() {
   const [budgetLevel, setBudgetLevel] = useState<"LOW" | "MEDIUM" | "HIGH">("MEDIUM");
@@ -44,9 +53,11 @@ export function ExploreClient() {
   }, [budgetLevel, days, selectedInterests, search]);
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-2">
+    <MotionPageStage className="space-y-8">
+      <div className="relative rounded-[28px] p-5 sm:p-7 border border-[var(--m3-outline-variant)] bg-gradient-to-br from-[var(--m3-surface-low)] via-[var(--m3-surface-lowest)] to-[var(--m3-primary-container)]/25 overflow-hidden flex flex-wrap items-center justify-between gap-4">
+        <MotionSkyBackdrop density="subtle" />
+        <MotionFlightArcBanner className="absolute right-0 bottom-0 w-72 sm:w-96 opacity-55" />
+        <div className="relative z-10 space-y-2">
           <Chip icon={<Sparkles className="w-3.5 h-3.5" />} label="Smart Destination Recommender" color="primary" size="small" />
           <h1 className="text-3xl sm:text-4xl font-bold leading-snug">
             <span className="font-editorial-serif italic font-semibold">Explore</span>{" "}
@@ -60,7 +71,7 @@ export function ExploreClient() {
             complete AI itinerary in one click.
           </p>
         </div>
-        <TrackingCompassBuddy className="hidden sm:inline-flex" />
+        <TrackingCompassBuddy className="relative z-10 shrink-0 scale-90 sm:scale-100" />
       </div>
 
       <Card>
@@ -107,15 +118,16 @@ export function ExploreClient() {
               {INTEREST_OPTIONS.slice(0, 10).map((interest) => {
                 const active = selectedInterests.includes(interest);
                 return (
-                  <Chip
-                    key={interest}
-                    label={interest}
-                    size="small"
-                    clickable
-                    color={active ? "primary" : "default"}
-                    variant={active ? "filled" : "outlined"}
-                    onClick={() => toggleInterest(interest)}
-                  />
+                  <motion.div key={interest} whileTap={{ scale: 0.93 }} whileHover={{ y: -1 }}>
+                    <Chip
+                      label={interest}
+                      size="small"
+                      clickable
+                      color={active ? "primary" : "default"}
+                      variant={active ? "filled" : "outlined"}
+                      onClick={() => toggleInterest(interest)}
+                    />
+                  </motion.div>
                 );
               })}
             </div>
@@ -123,7 +135,7 @@ export function ExploreClient() {
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <MotionStaggerGrid className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {results.map((dest) => {
           const perDay =
             budgetLevel === "LOW"
@@ -132,15 +144,17 @@ export function ExploreClient() {
                 ? dest.budgetPerDayInr.high
                 : dest.budgetPerDayInr.medium;
           return (
-            <Card key={dest.slug} className="overflow-hidden flex flex-col justify-between">
-              <div>
-                <div className="relative h-48 bg-[var(--m3-surface-container)]">
-                  <img
-                    src={dest.imageUrl}
-                    alt={dest.name}
-                    loading="lazy"
-                    className="w-full h-full object-cover"
-                  />
+            <MotionStaggerItem key={dest.slug} className="flex">
+              <MotionTilt3DCard maxTilt={4} className="w-full flex">
+              <Card className="w-full overflow-hidden flex flex-col justify-between group border border-[var(--m3-outline-variant)] hover:border-[var(--m3-primary)] hover:shadow-lg transition-all">
+                <div>
+                  <div className="relative h-48 bg-[var(--m3-surface-container)] overflow-hidden">
+                    <img
+                      src={dest.imageUrl}
+                      alt={dest.name}
+                      loading="lazy"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
                   <span className="absolute bottom-3 left-3 px-2.5 py-1 rounded-full text-xs font-semibold bg-black/65 text-white">
                     {dest.region} · Best {dest.bestSeason}
                   </span>
@@ -181,11 +195,13 @@ export function ExploreClient() {
                 </Button>
               </div>
             </Card>
+            </MotionTilt3DCard>
+            </MotionStaggerItem>
           );
         })}
-      </div>
+      </MotionStaggerGrid>
 
       <CreatorTripStories />
-    </div>
+    </MotionPageStage>
   );
 }

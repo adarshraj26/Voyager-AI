@@ -11,6 +11,12 @@ import Divider from "@mui/material/Divider";
 import TextField from "@mui/material/TextField";
 import { VoyagerRouteLoader } from "@/components/ui/VoyagerLoaders";
 import { ScribbleText } from "@/components/ui/EditorialScribbles";
+import { TrackingPlaneBuddy } from "@/components/landing/PlayfulMotifs";
+import {
+  MotionFlightArcBanner,
+  MotionPageStage,
+  MotionSkyBackdrop,
+} from "@/components/ui/MotionGraphics";
 
 function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
   const router = useRouter();
@@ -49,15 +55,22 @@ function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
   };
 
   return (
+    <MotionPageStage>
     <div className="w-full max-w-5xl mx-auto rounded-[32px] overflow-hidden border border-[var(--m3-outline-variant)] bg-[var(--m3-surface-low)] shadow-2xl grid grid-cols-1 lg:grid-cols-12">
       {/* Left Scenic Travel Portal Visual */}
-      <div className="lg:col-span-6 relative min-h-[220px] lg:min-h-[540px] flex flex-col justify-between p-6 sm:p-8 text-white bg-[#052924]">
+      <div className="lg:col-span-6 relative min-h-[220px] lg:min-h-[540px] flex flex-col justify-between p-6 sm:p-8 text-white bg-[#052924] overflow-hidden">
         <img
           src="https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=1000&q=80"
           alt="Goa palm coast in India"
           className="absolute inset-0 w-full h-full object-cover opacity-80"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#031B17]/95 via-[#031B17]/55 to-[#031B17]/30" />
+        <MotionSkyBackdrop density="subtle" className="z-10" />
+        <MotionFlightArcBanner
+          className="absolute inset-x-4 top-20 w-72 opacity-65 z-10"
+          strokeColor="#8BF5E4"
+          nodeColor="#FFFFFF"
+        />
 
         <div className="relative z-10 flex items-center justify-between gap-2">
           <Link href="/" className="inline-flex items-center gap-2.5">
@@ -66,9 +79,12 @@ function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
             </span>
             <span className="font-bold text-lg tracking-tight">Voyager AI</span>
           </Link>
-          <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-white/15 backdrop-blur-md text-[#8BF5E4]">
-            India Travel Hub
-          </span>
+          <div className="flex items-center gap-2">
+            <TrackingPlaneBuddy className="hidden sm:inline-flex scale-75" />
+            <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-white/15 backdrop-blur-md text-[#8BF5E4]">
+              India Travel Hub
+            </span>
+          </div>
         </div>
 
         <div className="relative z-10 space-y-4 mt-8 lg:mt-0">
@@ -205,6 +221,7 @@ function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
         </p>
       </div>
     </div>
+    </MotionPageStage>
   );
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { MotionConfig } from "framer-motion";
 import { AppRouterCacheProvider } from "@mui/material-nextjs/v16-appRouter";
 import { ThemeProvider as MuiThemeProvider } from "@mui/material/styles";
 import CssBaseline from "@mui/material/CssBaseline";
@@ -225,7 +226,7 @@ export function M3ThemeProvider({ children }: { children: React.ReactNode }) {
       >
         <MuiThemeProvider theme={theme}>
           <CssBaseline />
-          {children}
+          <MotionConfig reducedMotion="user">{children}</MotionConfig>
         </MuiThemeProvider>
       </M3ThemeContext.Provider>
     </AppRouterCacheProvider>

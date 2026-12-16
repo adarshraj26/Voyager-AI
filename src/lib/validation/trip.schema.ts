@@ -133,6 +133,8 @@ export const tripPreferencesSchema = z.object({
   accessibilityRequirements: z.string().max(300).optional().default(""),
   placesToAvoid: z.string().max(300).optional().default(""),
   specialRequests: z.string().max(500).optional().default(""),
+  visitedHubs: z.array(z.string().max(80)).max(30).optional(),
+  completedTripIds: z.array(z.string().max(80)).max(100).optional(),
 });
 
 export const createTripInputSchema = z

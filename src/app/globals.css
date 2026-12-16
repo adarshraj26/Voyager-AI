@@ -356,6 +356,26 @@ body {
   }
 }
 
+@keyframes voyager-drift-slow {
+  0%,
+  100% {
+    transform: translate3d(-14px, 0, 0);
+  }
+  50% {
+    transform: translate3d(18px, -6px, 0);
+  }
+}
+
+@keyframes voyager-drift-reverse {
+  0%,
+  100% {
+    transform: translate3d(16px, 4px, 0);
+  }
+  50% {
+    transform: translate3d(-16px, -4px, 0);
+  }
+}
+
 .animate-voyager-shimmer {
   animation: voyager-shimmer 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   will-change: transform;
@@ -374,6 +394,25 @@ body {
 .animate-voyager-laser {
   animation: voyager-laser 1.4s ease-in-out infinite;
   will-change: transform;
+}
+
+.animate-voyager-drift-slow {
+  animation: voyager-drift-slow 14s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-voyager-drift-reverse {
+  animation: voyager-drift-reverse 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-voyager-drift-slow,
+  .animate-voyager-drift-reverse,
+  .animate-voyager-orbit,
+  .animate-voyager-marquee {
+    animation: none !important;
+  }
 }
 
 .font-cursive {

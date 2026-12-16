@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { motion } from "framer-motion";
 import {
   ArrowRight,
   Calendar,
@@ -32,6 +33,15 @@ import { useNotification } from "@/components/ui/NotificationProvider";
 import { VoyagerRouteLoader } from "@/components/ui/VoyagerLoaders";
 import { ScribbleText } from "@/components/ui/EditorialScribbles";
 import { TrackingBackpackBuddy } from "@/components/landing/PlayfulMotifs";
+import {
+  MotionFlightArcBanner,
+  MotionOrbitalBeacon,
+  MotionPageStage,
+  MotionSkyBackdrop,
+  MotionStaggerGrid,
+  MotionStaggerItem,
+  MotionTilt3DCard,
+} from "@/components/ui/MotionGraphics";
 import { formatCurrency } from "@/lib/utilities/currency";
 
 interface TripSummaryItem {
@@ -135,9 +145,11 @@ export function DashboardClient() {
   };
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1.5">
+    <MotionPageStage className="space-y-8">
+      <div className="relative rounded-[28px] p-5 sm:p-6 border border-[var(--m3-outline-variant)] bg-gradient-to-br from-[var(--m3-surface-low)] via-[var(--m3-surface-lowest)] to-[var(--m3-primary-container)]/20 overflow-hidden flex flex-wrap items-center justify-between gap-4">
+        <MotionSkyBackdrop density="subtle" />
+        <MotionFlightArcBanner className="hidden sm:block absolute right-12 bottom-0 w-72 opacity-45" />
+        <div className="relative z-10 space-y-1.5">
           <Chip
             icon={<Sparkles className="w-3.5 h-3.5" />}
             label="Saved Trips & Passes"
@@ -154,8 +166,8 @@ export function DashboardClient() {
             Reopen, duplicate, customize, or track group expenses for your AI-planned trips.
           </p>
         </div>
-        <div className="flex items-center gap-3 shrink-0">
-          <TrackingBackpackBuddy className="hidden sm:inline-flex" />
+        <div className="relative z-10 flex items-center gap-3 shrink-0">
+          <TrackingBackpackBuddy className="scale-85 sm:scale-100" />
           <Button
             component={Link}
             href="/trips/new"
@@ -194,13 +206,22 @@ export function DashboardClient() {
                 key={tier}
                 type="button"
                 onClick={() => setTierFilter(tier)}
-                className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer border ${
+                className={`relative px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer border ${
                   active
-                    ? "bg-[var(--m3-primary)] text-[var(--m3-on-primary)] border-[var(--m3-primary)]"
+                    ? "text-[var(--m3-on-primary)] border-transparent"
                     : "bg-[var(--m3-surface-container)] text-[var(--m3-on-surface-variant)] border-[var(--m3-outline-variant)] hover:border-[var(--m3-primary)]"
                 }`}
               >
-                {tier === "ALL" ? "All Tiers" : `${tier} Tier`}
+                {active && (
+                  <motion.span
+                    layoutId="dashboard-tier-pill"
+                    transition={{ type: "spring", stiffness: 360, damping: 28 }}
+                    className="absolute inset-0 rounded-full bg-[var(--m3-primary)] shadow-xs"
+                  />
+                )}
+                <span className="relative z-10">
+                  {tier === "ALL" ? "All Tiers" : `${tier} Tier`}
+                </span>
               </button>
             );
           })}
@@ -214,9 +235,11 @@ export function DashboardClient() {
       ) : visibleTrips.length === 0 ? (
         <Card>
           <CardContent className="p-12 text-center space-y-4">
-            <span className="w-14 h-14 mx-auto rounded-3xl bg-[var(--m3-primary-container)] text-[var(--m3-on-primary-container)] flex items-center justify-center">
-              <Compass className="w-7 h-7" />
-            </span>
+            <MotionOrbitalBeacon className="w-16 h-16 mx-auto">
+              <span className="w-12 h-12 rounded-3xl bg-[var(--m3-primary-container)] text-[var(--m3-on-primary-container)] flex items-center justify-center">
+                <Compass className="w-6 h-6" />
+              </span>
+            </MotionOrbitalBeacon>
             <h2 className="text-xl font-bold">
               {trips.length === 0 ? "No trips planned yet" : "No trips match this filter"}
             </h2>
@@ -237,6 +260,7 @@ export function DashboardClient() {
               (b) => b.budgetType === spotlightTrip.selectedBudgetTier
             );
             return (
+              <MotionTilt3DCard maxTilt={3.5}>
               <Card className="overflow-hidden border-2 border-[var(--m3-primary-container)]">
                 <div className="grid grid-cols-1 lg:grid-cols-12">
                   <Link
@@ -310,18 +334,20 @@ export function DashboardClient() {
                   </div>
                 </div>
               </Card>
+              </MotionTilt3DCard>
             );
           })()}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <MotionStaggerGrid className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {visibleTrips.map((trip) => {
               const selectedBudget = trip.budgets.find(
                 (b) => b.budgetType === trip.selectedBudgetTier
               );
               return (
+                <MotionStaggerItem key={trip.id} className="flex">
+                <MotionTilt3DCard maxTilt={4} className="w-full flex">
                 <Card
-                  key={trip.id}
-                  className="overflow-hidden flex flex-col justify-between border border-[var(--m3-outline-variant)] hover:border-[var(--m3-primary)] hover:shadow-lg transition-all group"
+                  className="w-full overflow-hidden flex flex-col justify-between border border-[var(--m3-outline-variant)] hover:border-[var(--m3-primary)] hover:shadow-lg transition-all group"
                 >
                   <div>
                     <Link
@@ -408,9 +434,11 @@ export function DashboardClient() {
                     </div>
                   </div>
                 </Card>
+                </MotionTilt3DCard>
+                </MotionStaggerItem>
               );
             })}
-          </div>
+          </MotionStaggerGrid>
 
           {totalPages > 1 && (
             <div className="flex justify-center pt-2">
@@ -440,6 +468,6 @@ export function DashboardClient() {
           </Button>
         </DialogActions>
       </Dialog>
-    </div>
+    </MotionPageStage>
   );
 }

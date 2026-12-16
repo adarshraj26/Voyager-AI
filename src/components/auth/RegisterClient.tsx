@@ -10,6 +10,12 @@ import Button from "@mui/material/Button";
 import Divider from "@mui/material/Divider";
 import TextField from "@mui/material/TextField";
 import { ScribbleText } from "@/components/ui/EditorialScribbles";
+import { TrackingPlaneBuddy } from "@/components/landing/PlayfulMotifs";
+import {
+  MotionFlightArcBanner,
+  MotionPageStage,
+  MotionSkyBackdrop,
+} from "@/components/ui/MotionGraphics";
 
 export function RegisterClient({ googleEnabled }: { googleEnabled: boolean }) {
   const router = useRouter();
@@ -54,15 +60,22 @@ export function RegisterClient({ googleEnabled }: { googleEnabled: boolean }) {
   };
 
   return (
+    <MotionPageStage>
     <div className="w-full max-w-5xl mx-auto rounded-[32px] overflow-hidden border border-[var(--m3-outline-variant)] bg-[var(--m3-surface-low)] shadow-2xl grid grid-cols-1 lg:grid-cols-12">
       {/* Left Scenic Portal Visual */}
-      <div className="lg:col-span-6 relative min-h-[220px] lg:min-h-[560px] flex flex-col justify-between p-6 sm:p-8 text-white bg-[#1D120E]">
+      <div className="lg:col-span-6 relative min-h-[220px] lg:min-h-[560px] flex flex-col justify-between p-6 sm:p-8 text-white bg-[#1D120E] overflow-hidden">
         <img
           src="https://images.unsplash.com/photo-1477587458883-47145ed94245?auto=format&fit=crop&w=1000&q=80"
           alt="Jaipur palace heritage architecture"
           className="absolute inset-0 w-full h-full object-cover opacity-80"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#091F1C]/95 via-[#091F1C]/50 to-[#091F1C]/30" />
+        <MotionSkyBackdrop density="subtle" className="z-10" />
+        <MotionFlightArcBanner
+          className="absolute inset-x-4 top-20 w-72 opacity-65 z-10"
+          strokeColor="#FFDCBA"
+          nodeColor="#FFFFFF"
+        />
 
         <div className="relative z-10 flex items-center justify-between gap-2">
           <Link href="/" className="inline-flex items-center gap-2.5">
@@ -71,9 +84,12 @@ export function RegisterClient({ googleEnabled }: { googleEnabled: boolean }) {
             </span>
             <span className="font-bold text-lg tracking-tight">Voyager AI</span>
           </Link>
-          <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-white/15 backdrop-blur-md text-[#FFDCBA]">
-            Free Account
-          </span>
+          <div className="flex items-center gap-2">
+            <TrackingPlaneBuddy className="hidden sm:inline-flex scale-75" />
+            <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-white/15 backdrop-blur-md text-[#FFDCBA]">
+              Free Account
+            </span>
+          </div>
         </div>
 
         <div className="relative z-10 space-y-4 mt-8 lg:mt-0">
@@ -207,5 +223,6 @@ export function RegisterClient({ googleEnabled }: { googleEnabled: boolean }) {
         </p>
       </div>
     </div>
+    </MotionPageStage>
   );
 }

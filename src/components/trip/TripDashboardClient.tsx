@@ -62,6 +62,7 @@ import { OfflinePocketModal } from "@/components/trip/OfflinePocketModal";
 import { OnTripAutopilotStrip } from "@/components/trip/OnTripAutopilotStrip";
 import { TripFlyoverModal } from "@/components/trip/TripFlyoverModal";
 import { VoyagerWrappedModal } from "@/components/trip/VoyagerWrappedModal";
+import { MotionFlightArcBanner, MotionTilt3DCard } from "@/components/ui/MotionGraphics";
 import type { BudgetTierType } from "@/lib/validation/trip.schema";
 import type { SerializedTrip } from "@/types/trip";
 
@@ -278,6 +279,7 @@ export function TripDashboardClient({
       )}
 
       {/* HERO HEADER */}
+      <MotionTilt3DCard maxTilt={3}>
       <Card className="overflow-hidden">
         <div className="relative min-h-[260px] sm:min-h-[280px] flex flex-col justify-end bg-[var(--m3-surface-container)]">
           <img
@@ -289,6 +291,11 @@ export function TripDashboardClient({
             className="absolute inset-0 w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/15" />
+          <MotionFlightArcBanner
+            className="absolute top-4 right-4 w-56 sm:w-88 opacity-80 z-10"
+            strokeColor="var(--m3-primary-container)"
+            nodeColor="#FFFFFF"
+          />
           <div className="relative z-10 p-4 sm:p-6 flex flex-col lg:flex-row lg:items-end justify-between gap-4 text-white">
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
@@ -601,6 +608,7 @@ export function TripDashboardClient({
           </div>
         )}
       </Card>
+      </MotionTilt3DCard>
 
       {/* LIVE ON-TRIP AUTOPILOT STRIP */}
       <OnTripAutopilotStrip
@@ -654,30 +662,37 @@ export function TripDashboardClient({
             tint: "var(--m3-tertiary-container)",
             iconColor: "var(--m3-tertiary)",
           },
-        ].map((kpi) => {
+        ].map((kpi, idx) => {
           const KpiIcon = kpi.icon;
           return (
-            <Card
+            <motion.div
               key={kpi.label}
-              className="border border-[var(--m3-outline-variant)] hover:border-[var(--m3-primary)] transition-colors"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3, delay: idx * 0.045 }}
+              whileHover={{ y: -3 }}
             >
-              <CardContent className="p-3.5 flex items-center gap-3">
-                <span
-                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                  style={{ backgroundColor: kpi.tint, color: kpi.iconColor }}
-                >
-                  <KpiIcon className="w-4 h-4" />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-[11px] text-[var(--m3-on-surface-variant)] truncate">
-                    {kpi.label}
-                  </p>
-                  <p className="text-sm sm:text-base font-extrabold text-[var(--m3-on-surface)] truncate">
-                    {kpi.value}
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
+              <Card
+                className="h-full border border-[var(--m3-outline-variant)] hover:border-[var(--m3-primary)] transition-colors"
+              >
+                <CardContent className="p-3.5 flex items-center gap-3">
+                  <span
+                    className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: kpi.tint, color: kpi.iconColor }}
+                  >
+                    <KpiIcon className="w-4 h-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[11px] text-[var(--m3-on-surface-variant)] truncate">
+                      {kpi.label}
+                    </p>
+                    <p className="text-sm sm:text-base font-extrabold text-[var(--m3-on-surface)] truncate">
+                      {kpi.value}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            </motion.div>
           );
         })}
       </div>
@@ -710,14 +725,21 @@ export function TripDashboardClient({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveTab(tabItem.idx)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                className={`relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                   active
-                    ? "bg-[var(--m3-primary)] text-[var(--m3-on-primary)] shadow-sm"
+                    ? "text-[var(--m3-on-primary)]"
                     : "text-[var(--m3-on-surface-variant)] hover:text-[var(--m3-on-surface)] hover:bg-[var(--m3-surface-container)]"
                 }`}
               >
-                <TabIcon className="w-3.5 h-3.5 shrink-0" />
-                <span>{tabItem.label}</span>
+                {active && (
+                  <motion.span
+                    layoutId="trip-dashboard-active-tab"
+                    transition={{ type: "spring", stiffness: 360, damping: 28 }}
+                    className="absolute inset-0 rounded-full bg-[var(--m3-primary)] shadow-sm"
+                  />
+                )}
+                <TabIcon className="relative z-10 w-3.5 h-3.5 shrink-0" />
+                <span className="relative z-10">{tabItem.label}</span>
               </button>
             );
           })}

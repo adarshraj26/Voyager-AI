@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, Compass, ExternalLink, Globe, MapPin, Sparkles } from "lucide-react";
 import { ScribbleText } from "@/components/ui/EditorialScribbles";
 import { TrackingPlaneBuddy } from "@/components/landing/PlayfulMotifs";
+import { MotionFlightArcBanner, MotionSkyBackdrop } from "@/components/ui/MotionGraphics";
 
 export function Footer() {
   return (
@@ -16,7 +17,13 @@ export function Footer() {
               "linear-gradient(115deg, color-mix(in srgb, var(--m3-primary) 72%, #0D1117) 0%, color-mix(in srgb, var(--m3-secondary) 55%, #0D1117) 100%)",
           }}
         >
-          <div className="space-y-1.5">
+          <MotionSkyBackdrop density="subtle" />
+          <MotionFlightArcBanner
+            className="hidden md:block absolute right-52 top-2 w-64 opacity-50"
+            strokeColor="var(--m3-primary-container)"
+            nodeColor="#FFFFFF"
+          />
+          <div className="relative z-10 space-y-1.5">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-white/85">
               <Sparkles className="w-3.5 h-3.5" /> Ready for your next escape?
             </span>
@@ -29,7 +36,7 @@ export function Footer() {
               with routes &amp; weather in 30 seconds.
             </h2>
           </div>
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="relative z-10 flex items-center gap-3 shrink-0">
             <TrackingPlaneBuddy className="hidden sm:inline-flex" />
             <Link
               href="/trips/new"

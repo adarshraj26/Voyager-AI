@@ -39,6 +39,12 @@ import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import { TravelRangeCalendar } from "@/components/ui/TravelRangeCalendar";
 import { ScribbleText } from "@/components/ui/EditorialScribbles";
+import {
+  MotionHeroOrbitDecor,
+  MotionScenicTransitStrip,
+  MotionSkyBackdrop,
+  MotionTilt3DCard,
+} from "@/components/ui/MotionGraphics";
 import { CURATED_DESTINATIONS } from "@/lib/utilities/destinations";
 import {
   AnimatedStatCounter,
@@ -395,6 +401,8 @@ export function LandingContent() {
 
       {/* HERO SECTION */}
       <section className="relative overflow-x-clip border-b border-[var(--m3-outline-variant)] bg-gradient-to-b from-[var(--m3-surface)] via-[var(--m3-surface-low)] to-[var(--m3-background)]">
+        {/* Drifting Topographic Sky & Contour Backdrop */}
+        <MotionSkyBackdrop />
         {/* Soft Ambient Aurora Glow (zero blur filter cost during scroll) */}
         <div
           aria-hidden="true"
@@ -799,6 +807,8 @@ export function LandingContent() {
             transition={{ duration: 0.55, delay: 0.1 }}
             className="lg:col-span-5 relative"
           >
+            <MotionHeroOrbitDecor className="hidden sm:block" />
+            <MotionTilt3DCard maxTilt={5}>
             <div className="relative rounded-[28px] overflow-hidden border border-[var(--m3-outline-variant)] bg-[var(--m3-surface-container)] shadow-xl min-h-[390px] sm:min-h-[440px] sm:aspect-[4/4.6]">
               <img
                 src="https://images.unsplash.com/photo-1477587458883-47145ed94245?auto=format&fit=crop&w=1000&q=80"
@@ -809,7 +819,7 @@ export function LandingContent() {
 
               <svg
                 viewBox="0 0 300 180"
-                className="hidden sm:block absolute top-6 right-4 w-48 h-28 pointer-events-none opacity-90"
+                className="absolute top-6 right-4 w-40 sm:w-48 h-24 sm:h-28 pointer-events-none opacity-95"
                 aria-hidden="true"
               >
                 <motion.path
@@ -825,6 +835,21 @@ export function LandingContent() {
                 <circle cx="24" cy="140" r="6" fill="#6ED8C8" />
                 <circle cx="165" cy="88" r="6" fill="#CBE5FF" />
                 <circle cx="275" cy="36" r="7" fill="#FFDCBA" />
+                <g>
+                  <animateMotion
+                    dur="6.2s"
+                    repeatCount="indefinite"
+                    rotate="auto"
+                    path="M 24 140 Q 95 40, 165 88 T 275 36"
+                  />
+                  <polygon
+                    points="10,0 -7,-6 -4,0 -7,6"
+                    fill="#FFFFFF"
+                    stroke="#006A60"
+                    strokeWidth="1.5"
+                    strokeLinejoin="round"
+                  />
+                </g>
               </svg>
 
               <div className="absolute top-4 left-4 flex items-center gap-2 px-3 py-2 rounded-2xl bg-[var(--m3-surface-lowest)]/95 text-[var(--m3-on-surface)] shadow-md border border-[var(--m3-outline-variant)]">
@@ -866,9 +891,13 @@ export function LandingContent() {
                 </div>
               </div>
             </div>
+            </MotionTilt3DCard>
           </motion.div>
         </div>
       </section>
+
+      {/* SCENIC KINETIC TRANSIT STRIP */}
+      <MotionScenicTransitStrip />
 
       {/* LIVE INDIA ROUTE TICKER */}
       <DestinationMarqueeTicker />
@@ -880,9 +909,9 @@ export function LandingContent() {
         <ScrollReveal>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="space-y-2">
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5">
                 <Chip label="4-Stage AI Architecture" size="small" color="secondary" />
-                <TrackingCompassBuddy className="hidden sm:inline-flex" />
+                <TrackingCompassBuddy className="scale-80 sm:scale-100" />
               </div>
               <h2 className="text-3xl sm:text-4xl font-bold leading-tight">
                 How{" "}
@@ -1056,9 +1085,9 @@ export function LandingContent() {
           <ScrollReveal>
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div className="space-y-2">
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2.5">
                   <Chip label="Explore Across India" size="small" color="primary" />
-                  <TrackingCameraBuddy className="hidden sm:inline-flex" />
+                  <TrackingCameraBuddy className="scale-80 sm:scale-100" />
                 </div>
                 <h2 className="text-3xl sm:text-4xl font-bold leading-tight">
                   <span className="font-editorial-serif italic font-semibold">Explore</span>{" "}
@@ -1171,9 +1200,9 @@ export function LandingContent() {
           {/* Left: Generic Chat vs Voyager AI Matrix */}
           <ScrollReveal direction="left" className="lg:col-span-6 space-y-5">
             <div className="space-y-2">
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5">
                 <Chip label="Why Plan With Voyager AI" size="small" color="primary" />
-                <TrackingPlaneBuddy className="hidden sm:inline-flex" />
+                <TrackingPlaneBuddy className="scale-80 sm:scale-100" />
               </div>
               <h2 className="text-3xl font-bold leading-snug">
                 Built Like a{" "}
@@ -1352,6 +1381,7 @@ export function LandingContent() {
         {/* Top 2 Wide Flagship Bento Tiles */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <ScrollReveal direction="left" className="lg:col-span-7 flex">
+            <MotionTilt3DCard maxTilt={3.5} className="w-full flex">
             <SpotlightHoverCard className="w-full rounded-[28px] p-6 sm:p-7 border border-[var(--m3-outline-variant)] bg-gradient-to-br from-[var(--m3-primary-container)]/35 via-[var(--m3-surface-low)] to-[var(--m3-surface-lowest)] gap-5">
               <div className="space-y-2">
                 <span className="w-11 h-11 rounded-2xl bg-[var(--m3-primary)] text-[var(--m3-on-primary)] flex items-center justify-center">
@@ -1374,9 +1404,11 @@ export function LandingContent() {
                 ))}
               </div>
             </SpotlightHoverCard>
+            </MotionTilt3DCard>
           </ScrollReveal>
 
           <ScrollReveal direction="right" delay={0.08} className="lg:col-span-5 flex">
+            <MotionTilt3DCard maxTilt={3.5} className="w-full flex">
             <SpotlightHoverCard className="w-full rounded-[28px] p-6 sm:p-7 border border-[var(--m3-outline-variant)] bg-gradient-to-br from-[var(--m3-secondary-container)]/35 via-[var(--m3-surface-low)] to-[var(--m3-surface-lowest)] gap-5">
               <div className="space-y-2">
                 <span className="w-11 h-11 rounded-2xl bg-[var(--m3-secondary)] text-white flex items-center justify-center">
@@ -1393,6 +1425,7 @@ export function LandingContent() {
                 <span className="text-[var(--m3-primary)] font-bold">₹450 each · Settled</span>
               </div>
             </SpotlightHoverCard>
+            </MotionTilt3DCard>
           </ScrollReveal>
         </div>
 
